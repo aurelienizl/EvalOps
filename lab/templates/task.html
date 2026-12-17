@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block main %}
+<small>{{ task.section }} / {{ task.language }}</small>
+<h1>{{ task.title }}</h1>
+<div class="grid">
+<section><h2>Instructions</h2><p class="subject">{{ task.instructions }}</p>
+<p>{{ task.recipe.cases|length }} tests · {{ task.limit }} attempts allowed</p>
+{% if task.closes %}Due {{ task.closes }} UTC{% endif %}</section>
+<section><h2>Submit from main</h2>
+<p>Commit your changes in <code>{{ task.slug }}/</code>, then run</p>
+<pre>git push origin main
+git tag eval-{{ task.slug }}-{{ next }}
+git push origin eval-{{ task.slug }}-{{ next }}</pre>
+{% if not user.is_staff %}<details><summary>Reset exercise</summary>
+<p>Restore {{ task.slug }}/ on remote main in a new commit. Other folders stay unchanged.</p>
+<form action="/restore/" method="post">{% csrf_token %}<button name="slug" value="{{ task.pk }}">Restore starter files</button></form></details>{% endif %}
+</section>
+</div>
+<h2>Submissions{% if request.GET.student %} · {{ request.GET.student }}{% endif %}</h2>
+{% include "activity.html" %}
+{% endblock %}

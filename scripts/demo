@@ -1,0 +1,10 @@
+#!/bin/sh
+set -euC
+cd "$(dirname "$0")/.."
+umask 077
+teacher=$(openssl rand -hex 14)
+student=$(openssl rand -hex 14)
+printf 'teacher %s\nalice %s\n' "$teacher" "$student" >.native/accounts
+printf '%s\n' "$teacher" | scripts/ctl exec -T web python manage.py shell -c 'from django.contrib.auth.models import User; User.objects.create_superuser("teacher","teacher@evalops.invalid",input())'
+printf 'username,password\nalice,%s\n' "$student" | scripts/ctl exec -T web python manage.py enroll --csv /dev/stdin
+echo 'Your local login details are in .native/accounts.'

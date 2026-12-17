@@ -1,0 +1,24 @@
+#!/usr/local/bin/python -I
+import os
+import sys
+
+tags = [
+    line.split()[2][10:]
+    for line in sys.stdin
+    if line.split()[2].startswith("refs/tags/")
+]
+if tags:
+    sys.path.insert(0, "/app")
+    os.environ["DJANGO_SETTINGS_MODULE"] = "siteconfig.settings"
+    import django
+
+    django.setup()
+    from lab.repository import ingest
+    from lab.models import Workspace
+
+    workspace = Workspace.objects.get(pk=int(os.environ["LAB_WORKSPACE"]))
+    for tag in tags:
+        try:
+            print(ingest(workspace, tag))
+        except Exception:
+            print(f"Grade pending for {tag}. Ask your teacher to run reconcile.")

@@ -1,0 +1,168 @@
+import csv
+import subprocess
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Max, Prefetch
+from django.http import HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from .models import Attempt, Run, Task, Workspace
+from .repository import install_key, write_tree
+
+
+def health(request):
+    with connection.cursor() as c:
+        c.execute("SELECT 1 FROM lab_run LIMIT 1")
+    return HttpResponse("ok")
+
+
+def history(request):
+    qs = (
+        Attempt.objects.select_related("workspace")
+        .only("pk", "tag", "received", "error", "workspace__name", "task_id")
+        .order_by("-id")
+        .prefetch_related(Prefetch("runs", queryset=Run.objects.defer("checks")))
+    )
+    if not request.user.is_staff:
+        return qs.filter(workspace__owner=request.user)
+    name = request.GET.get("student")
+    return qs.filter(workspace__name=name) if name else qs
+
+
+def overview(user, tasks):
+    students = Workspace.objects.order_by("name")
+    if not user.is_staff:
+        students = students.filter(owner=user)
+    results = (
+        Run.objects.filter(status="done", attempt__workspace__in=students)
+        .order_by()
+        .values_list("attempt__workspace_id", "attempt__task_id")
+        .annotate(best=Max("score"))
+    )
+    grades = {(student, task): score for student, task, score in results}
+    rows = list(students)
+    for row in rows:
+        row.cells = [(task, grades.get((row.pk, task.pk))) for task in tasks]
+        row.solved = sum(score == 100 for _, score in row.cells)
+    return rows
+
+
+@login_required
+def home(request):
+    latest = history(request)[:30]
+    if request.headers.get("HX-Request"):
+        return render(request, "activity.html", {"attempts": latest})
+    tasks = list(
+        Task.objects.filter(published=True).defer("instructions", "starter", "recipe")
+    )
+    rows = overview(request.user, tasks)
+    if request.user.is_staff and "export" in request.GET:
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = 'attachment; filename="evalops-grades.csv"'
+        writer = csv.writer(response)
+        writer.writerow(["Student", *[t.slug for t in tasks]])
+        for row in rows:
+            writer.writerow([row.name, *[score for _, score in row.cells]])
+        return response
+    return render(
+        request,
+        "home.html",
+        {
+            "tasks": tasks,
+            "rows": rows,
+            "student": rows[0] if rows else None,
+            "attempts": latest,
+        },
+    )
+
+
+@login_required
+def exercise(request, slug):
+    task = get_object_or_404(Task, pk=slug, published=True)
+    items = history(request).filter(task=task)
+    if request.headers.get("HX-Request"):
+        return render(request, "activity.html", {"attempts": items})
+    numbers = [
+        int(tag.rsplit("-", 1)[1]) for tag in items.values_list("tag", flat=True)
+    ]
+    return render(
+        request,
+        "task.html",
+        {"task": task, "attempts": items, "next": max(numbers, default=0) + 1},
+    )
+
+
+@login_required
+def report(request, pk):
+    qs = Attempt.objects.select_related("workspace", "task").prefetch_related("runs")
+    if not request.user.is_staff:
+        qs = qs.filter(workspace__owner=request.user)
+    item = get_object_or_404(qs, pk=pk)
+    return render(
+        request, "report.html", {"item": item, "files": sorted(item.sources.items())}
+    )
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def rerun(request, pk):
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
+    item = get_object_or_404(Attempt.objects.select_for_update(), pk=pk, error="")
+    if not item.runs.filter(status__in=("waiting", "running")).exists():
+        Run.objects.create(attempt=item)
+    return redirect("report", pk)
+
+
+@login_required
+def workspace(request):
+    ws = get_object_or_404(Workspace, owner=request.user)
+    if request.method == "POST":
+        key = request.POST.get("key", "").strip()
+        if "remove" in request.POST:
+            key = ""
+        elif not key:
+            messages.error(request, "Paste your public key.")
+            return redirect("workspace")
+        try:
+            with transaction.atomic():
+                install_key(ws, key)
+        except (ValueError, IntegrityError):
+            messages.error(request, "Invalid or already registered public key.")
+        else:
+            messages.success(request, "Access updated.")
+        return redirect("workspace")
+    url = f"ssh://git@{settings.DOMAIN}:{settings.GIT_PORT}/students/{ws.name}.git"
+    return render(request, "workspace.html", {"ws": ws, "url": url})
+
+
+@login_required
+@require_POST
+def restore(request):
+    ws = get_object_or_404(Workspace, owner=request.user)
+    task = files = None
+    if "attempt" in request.POST:
+        item = get_object_or_404(
+            Attempt, workspace=ws, pk=request.POST["attempt"], error=""
+        )
+        task, files = item.task, item.sources
+    elif "slug" in request.POST:
+        task = get_object_or_404(Task, slug=request.POST["slug"], published=True)
+    elif request.POST.get("confirm") != ws.name:
+        messages.error(request, "Type your repository name to confirm.")
+        return redirect("workspace")
+    try:
+        write_tree(ws, task, files)
+    except subprocess.SubprocessError:
+        messages.error(request, "Restore could not complete. Check main and try again.")
+    else:
+        messages.success(
+            request,
+            "Remote files restored. Save local work, then run git pull --ff-only.",
+        )
+    return redirect("home")

@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvalOps · Programming classroom</title>
+<link rel="stylesheet" href="{% static 'lab.css' %}">
+<script defer src="{% static 'htmx.min.js' %}"></script>
+</head>
+<body>
+<header><nav>
+<a href="/" class="logo"><b>&lt;/&gt;</b> EvalOps</a>
+{% if user.is_authenticated %}
+<a href="/">Overview</a>
+{% if user.is_staff %}<a href="/admin/lab/task/">Manage</a>{% else %}<a href="/workspace/">Repository</a>{% endif %}
+<a class="user" href="/password/" title="Change password">{{ user.username }}</a>
+<form action="/logout/" method="post">{% csrf_token %}<button class="subtle">Sign out</button></form>
+{% endif %}
+</nav></header>
+<main>
+{% for msg in messages %}<p class="note {{ msg.tags }}">{{ msg }}</p>{% endfor %}
+{% block main %}{% endblock %}
+</main>
+</body></html>

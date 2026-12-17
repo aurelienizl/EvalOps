@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+umask 077
+[ -f /keys/host ] || ssh-keygen -q -t ed25519 -N '' -f /keys/host
+printf '%s' "$DB_PASSWORD" >/run/lab-database
+chown root:git /run/lab-database
+chmod 640 /run/lab-database
+unset DB_PASSWORD
+exec /usr/sbin/sshd -D -e -f /app/ssh/sshd_config

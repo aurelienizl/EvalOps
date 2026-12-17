@@ -1,0 +1,17 @@
+HostKey /keys/host
+AllowUsers git
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+AuthorizedKeysFile none
+AuthorizedKeysCommand /app/ssh/access lookup %f
+AuthorizedKeysCommandUser git
+DisableForwarding yes
+PermitTTY no
+PermitTunnel no
+PermitUserEnvironment no
+PermitUserRC no
+MaxSessions 2
+MaxStartups 20:30:60
+LoginGraceTime 30

@@ -1,0 +1,6 @@
+title: Fibonacci numbers
+language: Python
+cases:
+  - {name: Base case, stdin: "0\n", stdout: "0"}
+  - {name: Sequence, stdin: "10\n", stdout: "55", weight: 2}
+  - {name: Larger value, stdin: "25\n", stdout: "75025", private: true}

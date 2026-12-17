@@ -1,0 +1,11 @@
+Python:
+  image: python:3.13-slim
+  run: [python, -B, main.py]
+  seconds: 4
+  memory: 128
+C:
+  image: gcc:14-bookworm
+  build: [gcc, -std=c17, -Wall, -Wextra, main.c, -o, answer]
+  run: [./answer]
+  seconds: 6
+  memory: 192

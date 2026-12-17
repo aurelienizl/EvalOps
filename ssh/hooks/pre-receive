@@ -1,0 +1,57 @@
+#!/usr/local/bin/python -I
+"""Reject changes outside main and new, published evaluation tags."""
+
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, "/app")
+from lab.content import TAG
+
+updates = [line.split() for line in sys.stdin]
+if len(updates) > 21:
+    sys.exit("Push at most 20 tags at a time.")
+main = "refs/heads/main"
+tasks = set()
+for old, new, ref in updates:
+    if ref == "refs/heads/main":
+        if not int(new, 16):
+            sys.exit("Cannot delete main.")
+        if (
+            int(old, 16)
+            and subprocess.run(
+                ["git", "merge-base", "--is-ancestor", old, new]
+            ).returncode
+        ):
+            sys.exit("Pull main before pushing.")
+        main = new
+        continue
+    tag = TAG.fullmatch(ref.removeprefix("refs/tags/"))
+    if not ref.startswith("refs/tags/") or not tag or len(ref) > 80:
+        sys.exit("Push main or use a tag such as eval-fibo-1.")
+    if int(old, 16) or not int(new, 16):
+        sys.exit("Submission tags are permanent. Use a new number.")
+    tasks.add(tag[1])
+
+if tasks:
+    os.environ["DJANGO_SETTINGS_MODULE"] = "siteconfig.settings"
+    import django
+
+    django.setup()
+    from lab.models import Task
+
+    missing = tasks - set(
+        Task.objects.filter(slug__in=tasks, published=True).values_list(
+            "slug", flat=True
+        )
+    )
+    if missing:
+        sys.exit("Unknown or unpublished exercise: " + ", ".join(sorted(missing)))
+    for _, new, ref in updates:
+        if (
+            ref.startswith("refs/tags/")
+            and subprocess.run(
+                ["git", "merge-base", "--is-ancestor", new + "^{commit}", main]
+            ).returncode
+        ):
+            sys.exit("Push the tagged commit to main first.")

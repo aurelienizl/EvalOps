@@ -1,0 +1,5 @@
+title: A personal greeting
+language: C
+cases:
+  - {name: First greeting, stdin: "Ada\n", stdout: "Hello, Ada!"}
+  - {name: Another visitor, stdin: "Grace\n", stdout: "Hello, Grace!", private: true}

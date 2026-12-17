@@ -1,0 +1,73 @@
+#!/bin/bash
+# Keep all data, ports, credentials and repositories separate from the classroom.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+export COMPOSE_PROJECT_NAME="labtest$(openssl rand -hex 6)"
+export NATIVE_ENV="$tmp/config" GIT_PORT=13222 WEB_PORT=18089 WORKERS=2
+export SSH_BIND=127.0.0.1 HTTPS=0 COMPOSE_PROFILES='' DOMAIN=localhost
+cleanup() {
+  scripts/ctl down -v --remove-orphans
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+scripts/start
+web() { scripts/ctl exec -T web python manage.py "$@"; }
+web test lab.tests.Classroom
+printf 'username,password\nalice,%s\nbob,%s\n' "$(openssl rand -hex 18)" "$(openssl rand -hex 18)" | web enroll --csv /dev/stdin
+ssh-keygen -q -t ed25519 -N '' -f "$tmp/key"
+web shell -c "from lab.repository import Workspace,install_key; install_key(Workspace.objects.get(name='alice'),'$(cat "$tmp/key.pub")')"
+options=(-o IdentitiesOnly=yes -o BatchMode=yes -i "$tmp/key" -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$tmp/hosts")
+export GIT_SSH_COMMAND="ssh ${options[*]}"
+base="ssh://git@127.0.0.1:$GIT_PORT/students"
+repo(){ git -C "$tmp/repo" "$@"; }
+deny(){ if "$@" >"$tmp/output" 2>&1; then echo "Unexpected success: $*"; exit 1; fi; }
+git clone "$base/alice.git" "$tmp/repo"
+deny git ls-remote "$base/bob.git"
+grep -q 'Repository access denied' "$tmp/output"
+deny ssh "${options[@]}" -p "$GIT_PORT" git@127.0.0.1 id
+grep -q 'Only Git operations' "$tmp/output"
+repo config user.email alice@example.test
+repo config user.name Alice
+cat > "$tmp/repo/hello/main.c" <<'C'
+#include <stdio.h>
+int main(void) {
+    char name[33];
+    if (scanf("%32s", name) == 1) printf("Hello, %s!\n",name);
+}
+C
+echo 'print(1)' > "$tmp/repo/fibo/main.py"
+repo commit -am solutions
+repo tag eval-hello-1
+deny repo push origin eval-hello-1
+repo push origin main
+repo tag -a eval-fibo-1 -m first
+repo push origin eval-hello-1 eval-fibo-1
+deny repo push origin :refs/tags/eval-hello-1
+deny repo push origin +HEAD~1:main
+deny repo push origin HEAD:refs/tags/eval-unknown-1
+web shell -c '
+import time
+from lab.models import *
+from lab.repository import write_tree
+for _ in range(60):
+    marks=dict(Run.objects.filter(status="done").values_list("attempt__tag","score"))
+    if len(marks)==2: break
+    time.sleep(1)
+assert marks=={"eval-fibo-1":0,"eval-hello-1":100},marks
+assert Run.objects.count()==2
+write_tree(Workspace.objects.get(name="alice"),Task.objects.get(slug="fibo"))
+'
+repo pull --ff-only
+cmp courses/Foundations/fibo/starter/main.py "$tmp/repo/fibo/main.py"
+repo diff --exit-code eval-hello-1 -- hello
+web reconcile
+ssh "${options[@]}" -p "$GIT_PORT" -MNf -S "$tmp/session" git@127.0.0.1
+GIT_SSH_COMMAND="$GIT_SSH_COMMAND -S $tmp/session" repo fetch origin
+web shell -c 'from lab.repository import *; assert Run.objects.count()==2; install_key(Workspace.objects.get(name="alice"),"")'
+GIT_SSH_COMMAND="$GIT_SSH_COMMAND -S $tmp/session" deny repo fetch origin
+grep -q 'Key inactive' "$tmp/output"
+ssh -p "$GIT_PORT" -S "$tmp/session" -O exit git@127.0.0.1
+deny repo fetch origin
+grep -q 'Permission denied' "$tmp/output"
+echo "SSH isolation, submission, evaluation, restore and revocation passed"

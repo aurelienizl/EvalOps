@@ -1,0 +1,12 @@
+<section class="table" hx-get="{{ request.get_full_path }}" hx-trigger="every 12s" hx-swap="outerHTML">
+<table><thead><tr>{% if user.is_staff %}<th>Student</th>{% endif %}<th>Submission</th><th>Received · UTC</th><th>Result</th></tr></thead>
+<tbody>{% for attempt in attempts %}
+<tr>{% if user.is_staff %}<td>{{ attempt.workspace.name }}</td>{% endif %}
+<td><a href="/attempts/{{ attempt.pk }}/">{{ attempt.tag }}</a></td>
+<td>{{ attempt.received|date:"M j, H:i:s" }}</td>
+<td>{% with run=attempt.runs.all.0 %}
+<span class="pill {% if run.score == 100 %}green{% endif %}">
+{% if attempt.error %}Rejected{% elif run.score != None %}{{ run.score }}%{% else %}{{ run.status|capfirst }}{% endif %}
+</span>{% endwith %}</td></tr>
+{% empty %}<tr><td colspan="4">No submissions yet.</td></tr>{% endfor %}</tbody></table>
+</section>

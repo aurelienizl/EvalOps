@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block main %}
+<small>{{ item.workspace }} / {{ item.task.title }}</small><h1>{{ item.tag }}</h1>
+<p>{{ item.received }} UTC · <code>{{ item.revision|slice:":12" }}</code></p>
+{% if item.error %}<p class="note error">{{ item.error }} Submit again with a new tag.</p>
+{% else %}
+<div id="runs" {% if item.runs.all.0.status == 'waiting' or item.runs.all.0.status == 'running' %}hx-get="{{ request.path }}" hx-trigger="every 2s" hx-select="#runs" hx-swap="outerHTML"{% endif %}>
+{% for run in item.runs.all %}
+<section>
+<div class="heading"><h2>Evaluation #{{ run.pk }}</h2><strong>{% if run.score != None %}{{ run.score }}%{% else %}{{ run.status|capfirst }}{% endif %}</strong></div>
+{% if run.status == 'failed' %}<p>The grader could not finish. Ask your teacher for a rerun.</p>{% endif %}
+{% for check in run.checks %}
+<div class="test">
+<div class="heading"><strong>{{ check.label }} · {{ check.weight }} pt</strong>
+<span class="pill {% if check.passed %}green{% endif %}">{{ check.verdict }}</span></div>
+{% if check.example %}Expected<pre>{{ check.expected }}</pre>Received<pre>{{ check.actual }}</pre>{% if check.diagnostic %}<pre>{{ check.diagnostic }}</pre>{% endif %}{% endif %}
+</div>{% endfor %}
+</section>{% endfor %}
+</div>
+<section><h2>Submitted files</h2>
+{% for name,body in files %}<details><summary>{{ name }}</summary><pre>{{ body }}</pre></details>{% endfor %}
+{% if user.is_staff %}<form action="rerun/" method="post">{% csrf_token %}<button>Rerun saved tests</button></form>
+{% else %}<details><summary>Restore submission</summary><p>Replace {{ item.task.slug }}/ on remote main with these files.</p>
+<form action="/restore/" method="post">{% csrf_token %}<button name="attempt" value="{{ item.pk }}">Restore files</button></form></details>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

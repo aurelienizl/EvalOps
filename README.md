@@ -1,0 +1,169 @@
+# EvalOps · Native Git edition
+
+Each student works in one private repository. A push to main saves work.
+A new tag such as `eval-fibo-1` submits just the `fibo/` directory. The SSH
+terminal reports admission, and the dashboard shows grades and feedback.
+
+## Local setup
+
+Use Linux with Git, OpenSSH, OpenSSL, Docker Engine with a local
+`/var/run/docker.sock` and Docker Compose. Run commands from the project root.
+
+```sh
+scripts/start
+scripts/demo
+cat .native/accounts
+```
+
+Open [the classroom](http://127.0.0.1:8080/). The optional demo command is
+for a fresh local installation. It provisions the teacher and alice accounts
+with random passwords. Sign in with each to see both experiences.
+
+- `scripts/ctl` wraps Docker Compose and creates a private `.native/config`
+  on first use. Configuration, credentials, repositories and database volumes
+  are separate from earlier versions. A new installation starts empty.
+- `scripts/start` builds the services, runs migrations, pulls missing toolchains,
+  imports assignments, distributes new folders, starts two workers and checks
+  for missed submissions. It prints the SSH host key fingerprint.
+- Use `scripts/ctl ps`, `scripts/ctl logs -f web git worker` and
+  `scripts/ctl stop` / `scripts/ctl start` for routine operation.
+  Use `WORKERS=3 scripts/start` to change concurrency. Removing volumes erases data.
+
+## Student workflow
+
+1. Generate an SSH key with `ssh-keygen -t ed25519` if needed. Open
+   **Repository** and paste the contents of the .pub file. Keep the private
+   key local. Each key can belong to only one student.
+2. Copy the clone command from the page. Verify the host fingerprint with
+   your teacher, especially if a previous installation used the same port.
+3. Edit the appropriate folder on main. For example, from your checkout:
+
+```sh
+git add fibo/main.py
+git commit -m "Compute Fibonacci terms"
+git push origin main
+git tag eval-fibo-1
+git push origin eval-fibo-1
+```
+
+4. Follow the report path in the terminal or open **Recent submissions**.
+   Use a new positive number for each attempt. The server counts attempts
+   independently. An accepted Git tag stays permanent even if grading admission
+   fails because of a deadline, exhausted quota or invalid files.
+
+To undo a mistake, restore starter files from an exercise or use **Restore
+submission** on an earlier report. **Repository** also provides a full reset,
+which replaces the entire main tree with all published starter files.
+Each change produces a new commit. Previous grades and commits remain available.
+Save local work before pulling with `git pull --ff-only`. If local history
+has diverged, clone into a second directory and recover any unpushed changes.
+
+## Teaching
+
+For an actual class, skip the demo and use a staff account and student logins.
+
+```sh
+scripts/ctl exec web python manage.py createsuperuser
+scripts/ctl exec web python manage.py enroll --student alice
+scripts/ctl exec -T web python manage.py enroll --csv /dev/stdin < /private/roster.csv
+```
+
+Use individual enrollment or a CSV with a `username,password` header.
+Names contain 2–40 lowercase ASCII letters, numbers or hyphens, beginning
+with a letter. Keep rosters private and remove plaintext passwords after
+distribution. Existing passwords survive repeated imports. Students change
+their password by selecting their username in the navigation.
+
+The dashboard shows the best completed percentage by student and exercise,
+with CSV export. Select a score to review a student's submissions and code.
+Reruns use the original snapshot and recipe and consume no new attempt.
+**Manage** controls publication, deadlines (UTC) and quotas. All students see
+the same published catalog. To suspend a student, deactivate their user in
+`/admin/auth/user/`. The Git gateway checks active status on authentication
+and each Git command. Already running transfers can finish.
+
+[Authoring exercises and multi-file projects](courses/README.md) explains
+shared profiles, test weights, hidden feedback and reference validation.
+
+## Design
+
+| Component | Responsibility |
+| --- | --- |
+| Django web | Authentication, key registration, dashboards, bare Git restoration and teacher tools |
+| OpenSSH gateway | Key lookup, repository isolation, branch rules and submission hooks |
+| PostgreSQL | Users, catalog, snapshots, grading queue, reports |
+| Worker replicas | Claim jobs, run disposable containers, compare outputs outside the sandbox |
+| Caddy, optional | HTTPS termination |
+
+The web service and Git gateway use the same local bare repositories. The
+gateway runs [a restricted key command](ssh/access) which matches only clone,
+fetch and push on the authenticated student's path. The path on disk comes
+from a numeric database ID. The [pre-receive hook](ssh/hooks/pre-receive)
+enforces fast-forward main, new tags only, published exercises and commit
+ancestry. The [post-receive hook](ssh/hooks/post-receive) records the exact
+commit, source and recipe. No webhooks or separate Git platform are involved.
+
+Admission locks one student's workspace while checking quotas. Database
+uniqueness prevents double admission. Git and PostgreSQL have separate
+transactions. After any interruption, run the following command. It also runs
+at application startup. Schedule it periodically for unattended operation.
+
+```sh
+scripts/ctl exec -T web python manage.py reconcile
+```
+
+Recovery reads server-generated tag reflogs to enforce deadlines when the
+receipt is available. If absent, the recovery time applies. Keep reflogs in
+backups. If changing exercises or deadlines after an outage, reconcile first.
+
+The [worker](lab/jobs.py) claims waiting jobs with PostgreSQL row locks and
+SKIP LOCKED. It retries infrastructure failures up to three total executions,
+reclaims abandoned work after 40 minutes and ignores stale worker results.
+A final infrastructure failure releases quota. Student code failures count as
+attempts. Parallelism is one active submission per worker replica.
+
+## Deployment boundaries
+
+The default configuration listens on loopback only. For a VPS, use
+`scripts/ctl config --quiet` to initialize configuration. In `.native/config`
+set DOMAIN to the DNS name, SSH_BIND to the student-facing address,
+GIT_PORT to an available port, HTTPS=1 and COMPOSE_PROFILES=https. Run
+`scripts/start`. Verify HTTPS and the SSH fingerprint. Expose only the Git
+port and ports 80/443 to students. Restrict administrative SSH separately.
+Keep PostgreSQL and the internal web listener private.
+
+**Treat the supplied single-host deployment as a classroom pilot.** Worker
+access to the Docker socket is equivalent to host administration. Each test
+runs as a non-root user without a network, credentials, capabilities or host
+mounts, with a read-only root filesystem, bounded temporary storage, a time
+limit and CPU, memory, process and output limits. Containers share the host
+kernel. Use an isolated grading host or stronger sandbox before accepting
+hostile code. Give remote workers authenticated private database access.
+Keep toolchain images and teaching profiles under trusted control.
+
+Plan login throttling, host and repository storage quotas, monitoring and
+off-site backups before public launch. The 12 MiB push limit and 1 MiB
+exercise limit do not bound total repository growth. Monitor disk use and
+inspect any orphaned containers labeled `evalops.case=1` after abrupt
+worker termination. For consistent backups, pause submissions and writes,
+stop services, then back up the database, repositories, SSH host keys,
+configuration, courses and Caddy certificates. Test restores independently.
+
+## Tests
+
+```sh
+scripts/ctl exec -T web python manage.py test lab.tests.Classroom
+scripts/smoke
+scripts/ctl run --rm --no-deps -T -e LAB_BURST=yes worker python manage.py test lab.tests.Burst
+```
+
+The smoke test creates a separate random Compose project on loopback ports
+18089 and 13222. It uses real keys, two students, Git pushes, PostgreSQL and
+Docker, then removes only its own volumes. The optional burst test runs 30
+two-case C submissions through two worker threads in a test database. It
+measures the grading stage alone. Run these on an idle development host.
+
+For fast local development, install requirements.txt in a Python 3.13
+environment with Git and OpenSSH available and run
+`python manage.py test lab.tests.Classroom`. SQLite is used only when no
+database host is configured. Run deployed workers on PostgreSQL.

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block main %}
+{% if user.is_staff %}
+<div class="heading"><div><small>Teacher dashboard</small><h1>Class progress</h1></div><a class="button" href="?export=1">Export CSV ↓</a></div>
+<p>{{ rows|length }} students · {{ tasks|length }} exercises · Best completed score</p>
+<section class="table"><table><thead><tr><th>Student</th>{% for t in tasks %}<th><a href="/practice/{{ t.pk }}/">{{ t.title }}</a></th>{% endfor %}<th>Solved</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><a href="?student={{ r.name }}">{{ r.name }}</a></td>
+{% for t,score in r.cells %}<td><a href="/practice/{{ t.pk }}/?student={{ r.name }}" class="pill {% if score == 100 %}green{% endif %}">{% if score != None %}{{ score }}%{% else %}—{% endif %}</a></td>{% endfor %}
+<td>{{ r.solved }} / {{ tasks|length }}</td></tr>{% empty %}<tr><td>No enrollments yet.</td></tr>{% endfor %}</tbody></table></section>
+{% else %}
+<div class="heading">
+<div><small>Student dashboard</small><h1>My exercises</h1></div>
+<div class="meter">{{ student.solved|default:0 }} of {{ tasks|length }} solved
+<progress max="{{ tasks|length|default:1 }}" value="{{ student.solved|default:0 }}"></progress></div>
+</div>
+{% if not student.fingerprint %}<p class="note">Before you start, <a href="/workspace/">add your SSH key and clone your repository →</a></p>{% endif %}
+{% for task,score in student.cells %}
+{% ifchanged task.section %}<h2>{{ task.section }}</h2>{% endifchanged %}
+<a class="card" href="/practice/{{ task.pk }}/">
+<span class="icon">{% if score == 100 %}✓{% else %}{{ forloop.counter|stringformat:"02d" }}{% endif %}</span>
+<div><strong>{{ task.title }}</strong><div class="caption">{{ task.language }} · {{ task.limit }} attempts allowed{% if task.closes %} · Due {{ task.closes|date:"j M H:i" }} UTC{% endif %}</div></div>
+<span class="pill {% if score == 100 %}green{% endif %}">{% if score != None %}{{ score }}%{% else %}New{% endif %}</span>
+<span>→</span>
+</a>
+{% empty %}<p>No exercises published.</p>{% endfor %}
+{% endif %}
+<h2>Recent submissions {% if request.GET.student %} · {{ request.GET.student }} <a href="/">Clear filter</a>{% endif %}</h2>
+{% include "activity.html" %}
+{% endblock %}

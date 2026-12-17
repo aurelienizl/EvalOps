@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block main %}
+<small>Git access / {{ ws.name }}</small><h1>My repository</h1>
+<section><h2>SSH key</h2>
+<p>Paste your OpenSSH public key from <code>~/.ssh/id_ed25519.pub</code>. Keep the private key on your computer.</p>
+<form method="post">{% csrf_token %}
+<textarea aria-label="Public key" rows="3" name="key" placeholder="ssh-ed25519 …">{{ ws.public_key }}</textarea>
+<button>Save key</button>{% if ws.fingerprint %} <button class="subtle" name="remove">Remove key</button>{% endif %}
+</form></section>
+<section><h2>Clone your repository</h2><pre>git clone {{ url }}</pre></section>
+<section><details><summary>Reset entire repository</summary>
+<p>This replaces all files on remote main with published starter files in a new commit. Grades and earlier commits remain available. Save local changes first.</p>
+<form action="/restore/" method="post">{% csrf_token %}<label>Type {{ ws.name }} to confirm<input name="confirm" required></label><button>Reset repository</button></form>
+</details></section>
+{% endblock %}

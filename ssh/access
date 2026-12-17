@@ -1,0 +1,46 @@
+#!/usr/local/bin/python -I
+"""Look up an SSH key at login and recheck it for every multiplexed session."""
+
+import os
+import re
+import sys
+
+sys.path.insert(0, "/app")
+os.environ["DJANGO_SETTINGS_MODULE"] = "siteconfig.settings"
+import django
+
+django.setup()
+from lab.models import Workspace
+
+fingerprint = sys.argv[2]
+row = Workspace.objects.filter(fingerprint=fingerprint, owner__is_active=True).first()
+if not row:
+    sys.exit("Key inactive.")
+if sys.argv[1] == "lookup":
+    print(
+        f'restrict,command="/app/ssh/access git {fingerprint} {row.pk}" {row.public_key}'
+    )
+    sys.exit(0)
+
+match = re.fullmatch(
+    r"git-(upload|receive)-pack '/?students/([a-z][a-z0-9-]{1,39})\.git'",
+    os.getenv("SSH_ORIGINAL_COMMAND", ""),
+)
+if not match:
+    sys.exit("Only Git operations on your assigned repository are allowed.")
+if row.pk != int(sys.argv[3]) or row.name != match[2]:
+    sys.exit("Repository access denied.")
+# Derive the path solely from the server-side ID. Never pass the client command to a shell.
+os.chdir(f"/repos/{row.pk}.git")
+os.environ.clear()
+os.environ.update(
+    PATH="/usr/local/bin:/usr/bin:/bin",
+    HOME="/home/git",
+    LAB_WORKSPACE=str(row.pk),
+    GIT_COMMITTER_NAME="EvalOps",
+    GIT_COMMITTER_EMAIL="git@evalops.invalid",
+)
+os.execv(
+    "/usr/bin/git",
+    ["git", "-c", "core.hooksPath=/app/ssh/hooks", match[1] + "-pack", "."],
+)

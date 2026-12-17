@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+file=${NATIVE_ENV:-.native/config}
+if [ ! -f "$file" ]; then
+  mkdir -p "$(dirname "$file")"
+  cat > "$file" <<VARS
+DB_PASSWORD=$(openssl rand -hex 32)
+APP_SECRET=$(openssl rand -hex 36)
+SOCKET_GID=$(stat -c %g /var/run/docker.sock)
+DOMAIN=localhost
+GIT_PORT=2222
+SSH_BIND=127.0.0.1
+WEB_PORT=8080
+HTTPS=0
+VARS
+fi
+exec docker compose --env-file "$file" "$@"

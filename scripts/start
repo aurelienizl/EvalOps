@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+scripts/ctl build
+scripts/ctl up -d --wait db
+manage() { scripts/ctl run --rm --no-deps -T web python manage.py "$@"; }
+manage migrate --noinput
+images=$(manage catalog --images)
+for image in $images; do
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+done
+manage catalog
+scripts/ctl up -d --wait --scale worker="${WORKERS:-2}"
+scripts/ctl exec -T web python manage.py reconcile
+scripts/ctl exec -T git ssh-keygen -lf /keys/host.pub

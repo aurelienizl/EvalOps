@@ -1,6 +1,0 @@
-title: Fibonacci sequence
-profile: python
-tests:
-  - {name: Zero, input: "0\n", output: "0"}
-  - {name: Tenth term, input: "10\n", output: "55", points: 2}
-  - {name: Larger index, input: "21\n", output: "10946", hidden: true}

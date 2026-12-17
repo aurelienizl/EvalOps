@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="login"><div><small>Programming lab</small>
+<h1>Welcome back</h1><p>Sign in with your classroom account.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Sign in →</button></form></div>
+<aside aria-hidden="true"><div class="art"><span>01</span> &nbsp;def learn():<br><span>02</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;while True:<br><span>03</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;write()<br><span>04</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;test()<br><span>05</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;improve()<br><span>06</span> &nbsp;▮</div></aside></section>
+{% endblock %}

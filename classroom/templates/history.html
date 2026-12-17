@@ -1,0 +1,7 @@
+<section class="scroll" hx-get="{{ request.get_full_path }}" hx-trigger="every 10s" hx-select="section.scroll:last-of-type" hx-swap="outerHTML">
+<table><thead><tr>{% if user.is_staff %}<th>Student</th>{% endif %}<th>Tag</th><th>Submitted · UTC</th><th>Result</th></tr></thead>
+<tbody>{% for item in items %}
+<tr>{% if user.is_staff %}<td>{{ item.repository }}</td>{% endif %}
+<td><a href="/submission/{{ item.pk }}/">{{ item.tag }}</a></td><td>{{ item.created|date:"j M, H:i:s" }}</td>
+<td>{% with run=item.runs.all.0 %}<span class="badge {% if run.score == 100 %}ok{% endif %}">{% if item.rejection %}Rejected{% elif run.score != None %}{{ run.score }}%{% else %}{{ run.state|capfirst }}{% endif %}</span>{% endwith %}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No submissions yet.</td></tr>{% endfor %}</tbody></table></section>

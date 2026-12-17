@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<small>{{ repo.name }}</small><h1>My repository</h1>
+<section><h2>SSH public key</h2>
+<p>Paste your public key from <code>~/.ssh/id_ed25519.pub</code>. Keep the private key on your computer.</p>
+<form method="post">{% csrf_token %}<textarea name="key" rows="3" placeholder="ssh-ed25519 …" aria-label="Public SSH key">{{ repo.public_key }}</textarea>
+<button>Save key</button> {% if repo.key_id %}<button class="quiet" name="remove" value="yes">Remove access</button>{% endif %}</form></section>
+<section><h2>Clone your repository</h2><pre>git clone {{ url }}</pre></section>
+<section><details><summary>Reset entire repository</summary>
+<p>All files on remote main will be replaced by the published starter files in a new commit. Previous commits and grades are kept. Save your local work first.</p>
+<form method="post" action="/reset/">{% csrf_token %}<label>Type {{ repo.name }} to confirm<input name="confirm" required></label><button>Reset repository</button></form></details></section>
+{% endblock %}

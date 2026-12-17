@@ -1,0 +1,56 @@
+#!/bin/bash
+# New, throwaway stack. No changes to the main database or Forgejo volumes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+export COMPOSE_PROJECT_NAME="evtest$(openssl rand -hex 6)"
+export WEB_PORT=18080 SSH_BIND=127.0.0.1 SSH_PORT=12222 DOMAIN=localhost HTTPS=0 COMPOSE_PROFILES=''
+export FORGE_PASSWORD=$(openssl rand -hex 24) HOOK_SECRET=$(openssl rand -hex 32)
+export POSTGRES_PASSWORD=$(openssl rand -hex 24) DJANGO_SECRET=$(openssl rand -hex 32)
+export WORKERS=2
+cleanup() {
+  docker compose down -v --remove-orphans
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+scripts/start
+web() { docker compose exec -T web python manage.py "$@"; }
+web test
+ssh-keygen -q -t ed25519 -N '' -f "$tmp/key"
+printf 'username,password\nalice,%s\nbob,%s\n' "$(openssl rand -hex 20)" "$(openssl rand -hex 20)" | web enroll --csv /dev/stdin
+web shell -c "from classroom.forge import change_key,Repository; change_key(Repository.objects.get(name='alice').user,'$(cat "$tmp/key.pub")')"
+export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -i $tmp/key -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$tmp/hosts"
+url=ssh://git@127.0.0.1:12222/classroom
+if git ls-remote "$url/bob.git" >/dev/null 2>&1; then echo 'Repository isolation failed'; exit 1; fi
+git clone "$url/alice.git" "$tmp/work"
+repo() { git -C "$tmp/work" "$@"; }
+repo config user.name Alice
+repo config user.email alice@example.test
+cat > "$tmp/work/hello/main.c" <<'C'
+#include <stdio.h>
+int main(void) { char s[33]; if (scanf("%32s",s)==1) printf("Hello, %s!\n",s); }
+C
+echo 'print(1)' > "$tmp/work/fibo/main.py"
+repo commit -am solutions
+repo push origin main
+repo tag eval-hello-1
+repo tag -a eval-fibo-1 -m grade
+repo push origin eval-hello-1 eval-fibo-1
+web shell -c '
+from classroom.models import Evaluation, Repository, Exercise
+from classroom.forge import restore
+import time
+for _ in range(60):
+    scores=dict(Evaluation.objects.filter(state="completed").values_list("submission__tag","score"))
+    if len(scores)==2: break
+    time.sleep(1)
+assert scores=={"eval-hello-1":100,"eval-fibo-1":0}, scores
+assert Evaluation.objects.count()==2
+restore(Repository.objects.get(name="alice"),Exercise.objects.get(pk="fibo"))
+'
+repo pull --ff-only
+cmp courses/Foundations/fibo/starter/main.py "$tmp/work/fibo/main.py"
+repo diff --exit-code eval-hello-1 -- hello
+web reconcile
+web shell -c 'from classroom.models import Evaluation; assert Evaluation.objects.count()==2'
+echo "SSH isolation, grading, restore and deduplication passed"

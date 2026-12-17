@@ -1,0 +1,5 @@
+title: Hello, programmer
+profile: c
+tests:
+  - {name: Greeting, input: "Ada\n", output: "Hello, Ada!"}
+  - {name: Another name, input: "Linus\n", output: "Hello, Linus!", hidden: true}

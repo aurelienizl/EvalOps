@@ -1,8 +1,0 @@
-FROM python:3.11-slim-bookworm
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-WORKDIR /app
-COPY container_manager/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
-COPY container_manager /app/container_manager
-EXPOSE 8001
-CMD ["python", "-m", "container_manager.src.main"]

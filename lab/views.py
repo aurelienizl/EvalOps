@@ -1,4 +1,5 @@
 import csv
+import shlex
 import subprocess
 
 from django.conf import settings
@@ -56,9 +57,7 @@ def home(request):
     latest = history(request)[:30]
     if request.headers.get("HX-Request"):
         return render(request, "activity.html", {"attempts": latest})
-    tasks = list(
-        Task.objects.filter(published=True).defer("instructions", "starter", "recipe")
-    )
+    tasks = list(Task.objects.filter(published=True).defer("instructions", "recipe"))
     rows = overview(request.user, tasks)
     if request.user.is_staff and "export" in request.GET:
         response = HttpResponse(content_type="text/csv")
@@ -92,7 +91,13 @@ def exercise(request, slug):
     return render(
         request,
         "task.html",
-        {"task": task, "attempts": items, "next": max(numbers, default=0) + 1},
+        {
+            "task": task,
+            "compile_command": shlex.join(task.recipe.get("build", [])),
+            "run_command": shlex.join(task.recipe["run"]),
+            "attempts": items,
+            "next": max(numbers, default=0) + 1,
+        },
     )
 
 

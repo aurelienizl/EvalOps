@@ -6,14 +6,23 @@
 <section><h2>Instructions</h2><p class="subject">{{ task.instructions }}</p>
 <p>{{ task.recipe.cases|length }} tests · {{ task.limit }} attempts allowed</p>
 {% if task.closes %}Due {{ task.closes }} UTC{% endif %}</section>
-<section><h2>Submit from main</h2>
-<p>Commit your changes in <code>{{ task.slug }}/</code>, then run</p>
-<pre>git push origin main
+<section><h2>Work directory</h2>
+<p>From the root of your repository, create <code>{{ task.workdir }}/</code> and write your solution in <code>{{ task.recipe.entry }}</code>.</p>
+<pre>mkdir -p {{ task.workdir }}
+cd {{ task.workdir }}</pre>
+<h2>Compile and run</h2>
+<pre class="compile">{% if compile_command %}{{ compile_command }}
+{% endif %}{{ run_command }}</pre>
+<p>Warnings fail the build. Print exactly the requested output, including line endings.</p>
+<h2>Submit from main</h2>
+<pre>git add {{ task.recipe.entry }}
+git commit -m "Solve {{ task.slug }}"
+git push origin main
 git tag eval-{{ task.slug }}-{{ next }}
 git push origin eval-{{ task.slug }}-{{ next }}</pre>
 {% if not user.is_staff %}<details><summary>Reset exercise</summary>
-<p>Restore {{ task.slug }}/ on remote main in a new commit. Other folders stay unchanged.</p>
-<form action="/restore/" method="post">{% csrf_token %}<button name="slug" value="{{ task.pk }}">Restore starter files</button></form></details>{% endif %}
+<p>Remove {{ task.workdir }}/ from remote main in a new commit. Other folders stay unchanged.</p>
+<form action="/restore/" method="post">{% csrf_token %}<button name="slug" value="{{ task.pk }}">Remove exercise files</button></form></details>{% endif %}
 </section>
 </div>
 <h2>Submissions{% if request.GET.student %} · {{ request.GET.student }}{% endif %}</h2>

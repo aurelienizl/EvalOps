@@ -6,40 +6,51 @@ Create one directory per assignment, for example:
 courses/Foundations/fibo/
   README.md
   task.yml
-  starter/
-    main.py
 ```
 
 The section name groups exercises on the dashboard. The folder slug is the
-Git directory and tag identifier. Keep it unique across sections and stable
+tag identifier. The unique workdir field names the folder students create. Keep it unique across sections and stable
 after publishing. Start with a lowercase ASCII letter and use up to 50
-letters, digits and internal hyphens. The student receives README.md and
-the contents of starter/. The dashboard shows the instructions as plain text.
-Keep reference solutions and tests out of starter/.
+letters, digits and internal hyphens. A new repository contains only [workspace.md](workspace.md)
+as its root README.md. The task README.md appears on the exercise page as
+plain text. Keep this catalog private, including its generators and test data.
 
 ## Define cases
 
 ```yaml
 title: Fibonacci numbers
-language: Python
+language: C
+position: 2
+workdir: fibo
 cases:
   - name: Base case
     stdin: "0\n"
-    stdout: "0"
+    stdout: "0\n"
   - name: Larger input
     stdin: "25\n"
-    stdout: "75025"
+    stdout: "75025\n"
     weight: 3
     private: true
+  - name: Complete range
+    generate: fibonacci
 ```
 
 Use strings for stdin and stdout. Optional args is a list of string arguments
 appended to the run command. One to twenty cases are allowed. A case passes
-on a successful exit and matching stdout, ignoring trailing CR/LF characters.
+on a successful exit and exact stdout, including spaces and final newlines.
 Weights are integers from 1 to 100 and default to 1. The percentage is rounded
-down. Public failures show expected and actual output and diagnostics. Private
-cases show only their label, weight and verdict. Programs see their own input.
-Expected answers stay in the worker.
+down. A wrong answer shows the first differing line with the changed span
+highlighted, limited to a short window. The display escapes \n, \r and \t
+and marks spaces with ␠. Private cases omit the diff. No case returns
+stdin or diagnostics in the student report. Programs see their own input.
+
+Use generate instead of fixed input and output to vary tests per submission.
+The named function in [generators.py](generators.py) produces input lines
+and expected replies. A reply of None means no output. EvalOps saves the
+generated cases with the attempt, so retries and reruns are reproducible.
+Keep test labels descriptive without listing values. Output checks alone
+cannot prove how a student implemented a data structure. Review submitted
+code when implementation details matter.
 
 ## Share a language or project profile
 
@@ -49,6 +60,7 @@ JavaScript from task.yml.
 
 ```yaml
 JavaScript:
+  entry: main.js
   image: node:24-bookworm-slim
   run: [node, main.js]
   seconds: 5
@@ -79,10 +91,7 @@ scripts/ctl run --rm --no-deps -v "$PWD/courses:/app/courses:ro" -v "$PWD/../sol
 scripts/start
 ```
 
-Startup imports the catalog and adds missing directories to enrolled
-repositories. Students pull main to receive them. Existing solution folders
-stay untouched. New tasks are initially published. Existing publication
-settings, deadlines, quotas and historical submissions survive reimport.
-To retire a task, unpublish it through Manage. After publishing an existing
-task from Manage, run `scripts/ctl exec web python manage.py catalog` to
-distribute missing folders from the current image.
+Startup imports the catalog without modifying existing repositories.
+New assignments are initially published. Existing publication settings,
+deadlines, quotas and historical submissions survive reimport. To retire a
+task, unpublish it through Manage. Students create their own work directories.

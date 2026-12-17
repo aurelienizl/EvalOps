@@ -9,7 +9,7 @@
 </form></section>
 <section><h2>Clone your repository</h2><pre>git clone {{ url }}</pre></section>
 <section><details><summary>Reset entire repository</summary>
-<p>This replaces all files on remote main with published starter files in a new commit. Grades and earlier commits remain available. Save local changes first.</p>
+<p>This replaces the entire remote main tree with README.md alone in a new commit. Grades and earlier commits remain available. Save local changes first.</p>
 <form action="/restore/" method="post">{% csrf_token %}<label>Type {{ ws.name }} to confirm<input name="confirm" required></label><button>Reset repository</button></form>
 </details></section>
 {% endblock %}

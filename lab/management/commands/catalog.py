@@ -2,12 +2,11 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from lab.content import catalog
-from lab.models import Task, Workspace
-from lab.repository import provision
+from lab.models import Task
 
 
 class Command(BaseCommand):
-    help = "Validate the catalog, import definitions and distribute new folders."
+    help = "Validate or import assignments without changing student repositories."
 
     def add_arguments(self, parser):
         parser.add_argument("--check", action="store_true")
@@ -23,6 +22,4 @@ class Command(BaseCommand):
             with transaction.atomic():
                 for slug, data in tasks.items():
                     Task.objects.update_or_create(slug=slug, defaults=data)
-            for ws in Workspace.objects.all():
-                provision(ws)
         print(f"{len(tasks)} tasks")

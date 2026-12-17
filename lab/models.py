@@ -19,14 +19,15 @@ class Task(models.Model):
     title = models.CharField(max_length=180)
     language = models.CharField(max_length=80)
     instructions = models.TextField()
-    starter = models.JSONField()
+    workdir = models.SlugField(unique=True)
+    position = models.PositiveIntegerField()
     recipe = models.JSONField()
     published = models.BooleanField(default=True)
     closes = models.DateTimeField(null=True, blank=True)
     limit = models.PositiveIntegerField(default=10)
 
     class Meta:
-        ordering = ("section", "slug")
+        ordering = ("section", "position", "slug")
 
     def __str__(self):
         return self.title

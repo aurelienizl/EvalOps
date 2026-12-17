@@ -5,7 +5,7 @@ from threading import Event
 from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 
-from lab.content import catalog, local, sources
+from lab.content import catalog, local, materialize, sources
 from lab.grader import assess
 from lab.jobs import process
 
@@ -21,7 +21,7 @@ class Command(BaseCommand):
         if opts["check"]:
             slug, folder = opts["check"]
             score, rows = assess(
-                catalog()[slug]["recipe"], sources(local(Path(folder)))
+                materialize(catalog()[slug]["recipe"]), sources(local(Path(folder)))
             )
             for r in rows:
                 print(r["label"], r["verdict"])

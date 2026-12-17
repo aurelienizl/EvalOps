@@ -9,7 +9,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from .content import MAX_SIZE, TAG, InvalidSource, sources
+from .content import MAX_SIZE, TAG, InvalidSource, materialize, sources
 from .models import Attempt, Run, Task, Workspace
 
 
@@ -52,10 +52,11 @@ def provision(workspace):
         "user.email": "teacher@evalops.invalid",
     }.items():
         git(workspace, "config", key, value)
-    write_tree(workspace, publish=True)
+    if not git(workspace, "for-each-ref", "refs/heads/main"):
+        write_tree(workspace)
 
 
-def write_tree(workspace, task=None, files=None, publish=False):
+def write_tree(workspace, task=None, files=None):
     """Use a private index and compare-and-swap main to preserve concurrent pushes."""
     ref = "refs/heads/main"
     old = git(workspace, "for-each-ref", "--format=%(objectname)", ref).strip()
@@ -64,36 +65,27 @@ def write_tree(workspace, task=None, files=None, publish=False):
         def cmd(*args, input=None):
             return git(workspace, *args, index=tmp + "/index", input=input)
 
-        tasks = (
-            [task]
-            if task
-            else Task.objects.filter(published=True).only("slug", "starter")
-        )
-        existing = set()
         records = []
-        if old and (task or publish):
+        if task:
             cmd("read-tree", old)
-            if task:
-                paths = cmd("ls-files", "-z", "--", task.slug).split(b"\0")
-                records.extend(b"0 " + b"0" * 40 + b"\t" + p for p in paths if p)
-            else:
-                existing = set(cmd("ls-tree", "-z", "--name-only", old).split(b"\0"))
-        for item in tasks:
-            if item.slug.encode() in existing:
-                continue
-            for name, text in (files or item.starter).items():
-                oid = cmd("hash-object", "-w", "--stdin", input=text.encode()).strip()
-                records.append(b"100644 " + oid + b"\t" + f"{item.pk}/{name}".encode())
+            paths = cmd("ls-files", "-z", "--", task.workdir).split(b"\0")
+            records.extend(b"0 " + b"0" * 40 + b"\t" + p for p in paths if p)
+            entries = {
+                f"{task.workdir}/{name}": text for name, text in (files or {}).items()
+            }
+        else:
+            entries = {
+                "README.md": (settings.BASE_DIR / "courses/workspace.md").read_text()
+            }
+        for name, text in entries.items():
+            oid = cmd("hash-object", "-w", "--stdin", input=text.encode()).strip()
+            records.append(b"100644 " + oid + b"\t" + name.encode())
         if records:
             cmd("update-index", "-z", "--index-info", input=b"\0".join(records) + b"\0")
         tree = cmd("write-tree").strip()
         if old and cmd("rev-parse", old + b"^{tree}").strip() == tree:
             return
-        summary = (
-            "Publish exercises"
-            if publish
-            else "Restore " + (task.slug if task else "all starter files")
-        )
+        summary = "Restore " + task.workdir if task else "Initialize workspace"
         parent = ["-p", old] if old else []
         commit = cmd("commit-tree", tree, *parent, "-m", summary).strip()
         cmd("update-ref", ref, commit, old or b"0" * 40)
@@ -140,7 +132,10 @@ def ingest(workspace, tag):
     else:
         try:
             git(workspace, "merge-base", "--is-ancestor", sha, "refs/heads/main")
-            snapshot = sources(blobs(workspace, sha, task.pk))
+            snapshot = sources(blobs(workspace, sha, task.workdir))
+            entry = task.recipe["entry"]
+            if entry not in snapshot:
+                raise InvalidSource(f"Expected {task.workdir}/{entry}.")
         except InvalidSource as exc:
             reason = str(exc)
     with transaction.atomic():
@@ -166,7 +161,7 @@ def ingest(workspace, tag):
             received=received,
             error=reason,
             sources={} if reason else snapshot,
-            recipe={} if reason else task.recipe,
+            recipe={} if reason else materialize(task.recipe),
         )
         if reason:
             return f"{tag} rejected: {reason}"

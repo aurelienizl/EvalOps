@@ -1,5 +1,7 @@
-title: A personal greeting
+title: Hello World
+position: 1
+workdir: hello
 language: C
 cases:
-  - {name: First greeting, stdin: "Ada\n", stdout: "Hello, Ada!"}
-  - {name: Another visitor, stdin: "Grace\n", stdout: "Hello, Grace!", private: true}
+  - {name: Exact greeting, stdout: "Hello, World!\n"}
+  - {name: Independent of input, stdin: "visitor\n", stdout: "Hello, World!\n"}

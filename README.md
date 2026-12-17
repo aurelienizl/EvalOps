@@ -23,7 +23,7 @@ with random passwords. Sign in with each to see both experiences.
   on first use. Configuration, credentials, repositories and database volumes
   are separate from earlier versions. A new installation starts empty.
 - `scripts/start` builds the services, runs migrations, pulls missing toolchains,
-  imports assignments, distributes new folders, starts two workers and checks
+  imports assignments, starts two workers and checks
   for missed submissions. It prints the SSH host key fingerprint.
 - Use `scripts/ctl ps`, `scripts/ctl logs -f web git worker` and
   `scripts/ctl stop` / `scripts/ctl start` for routine operation.
@@ -36,10 +36,15 @@ with random passwords. Sign in with each to see both experiences.
    key local. Each key can belong to only one student.
 2. Copy the clone command from the page. Verify the host fingerprint with
    your teacher, especially if a previous installation used the same port.
-3. Edit the appropriate folder on main. For example, from your checkout:
+3. A fresh checkout contains only README.md. Open an exercise in EvalOps to
+   see its folder, instructions and compiler command. From your repository
+   root create the folder and write your solution, for example:
 
 ```sh
-git add fibo/main.py
+mkdir -p fibo
+# Write fibo/main.c, then check it with the same compiler flags as the grader.
+(cd fibo && gcc -std=c99 -Wall -Wextra -Werror -pedantic main.c -o answer)
+git add fibo/main.c
 git commit -m "Compute Fibonacci terms"
 git push origin main
 git tag eval-fibo-1
@@ -51,9 +56,9 @@ git push origin eval-fibo-1
    independently. An accepted Git tag stays permanent even if grading admission
    fails because of a deadline, exhausted quota or invalid files.
 
-To undo a mistake, restore starter files from an exercise or use **Restore
+To undo a mistake, remove one folder with **Reset exercise** or use **Restore
 submission** on an earlier report. **Repository** also provides a full reset,
-which replaces the entire main tree with all published starter files.
+which replaces the entire main tree with only README.md.
 Each change produces a new commit. Previous grades and commits remain available.
 Save local work before pulling with `git pull --ff-only`. If local history
 has diverged, clone into a second directory and recover any unpushed changes.

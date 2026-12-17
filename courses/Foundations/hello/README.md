@@ -1,3 +1,5 @@
-Write a C program in main.c that reads one name from standard input and prints a greeting. A name contains 1–32 ASCII letters.
+Write a program that prints exactly one line to standard output.
 
-For input Ada your program should print Hello, Ada!
+Hello, World!
+
+Use the capitalization, comma, space and exclamation mark shown above. End the line with a single newline. Do not read input, print prompts or add blank lines. Exit successfully.

@@ -12,6 +12,8 @@ import time
 import uuid
 from dataclasses import dataclass
 
+from .difference import diff
+
 
 @dataclass(frozen=True)
 class Result:
@@ -144,9 +146,12 @@ def assess(recipe, files):
     report = []
     for case in recipe["cases"]:
         result = execute(recipe, case, files)
-        passed = not result.failure and result.output.rstrip("\r\n") == case[
-            "stdout"
-        ].rstrip("\r\n")
+        difference = (
+            None
+            if result.failure or case.get("private")
+            else diff(case["stdout"], result.output)
+        )
+        passed = not result.failure and result.output == case["stdout"]
         weight = case.get("weight", 1)
         total += weight
         if passed:
@@ -157,12 +162,7 @@ def assess(recipe, files):
             passed=passed,
             verdict=result.failure or ("Passed" if passed else "Different output"),
         )
-        if not passed and not case.get("private"):
-            row.update(
-                example=True,
-                expected=case["stdout"],
-                actual=result.output[:3000],
-                diagnostic=result.diagnostic[:3000],
-            )
+        if difference:
+            row["diff"] = difference
         report.append(row)
     return 100 * earned // total, report

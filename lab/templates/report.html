@@ -11,16 +11,23 @@
 {% if run.status == 'failed' %}<p>The grader could not finish. Ask your teacher for a rerun.</p>{% endif %}
 {% for check in run.checks %}
 <div class="test">
-<div class="heading"><strong>{{ check.label }} · {{ check.weight }} pt</strong>
+<div class="heading"><strong>{{ check.label }}</strong>
 <span class="pill {% if check.passed %}green{% endif %}">{{ check.verdict }}</span></div>
-{% if check.example %}Expected<pre>{{ check.expected }}</pre>Received<pre>{{ check.actual }}</pre>{% if check.diagnostic %}<pre>{{ check.diagnostic }}</pre>{% endif %}{% endif %}
+{% if check.diff %}
+<div class="diff">
+<div class="caption">First difference · line {{ check.diff.line }}</div>
+<div class="expected"><b>Expected</b>{% include 'diff_line.html' with part=check.diff.expected %}</div>
+<div class="received"><b>Received</b>{% include 'diff_line.html' with part=check.diff.received %}</div>
+<div class="caption"><code>\n</code> newline · <code>\r</code> carriage return · <code>\t</code> tab · <code>␠</code> space</div>
+</div>
+{% endif %}
 </div>{% endfor %}
 </section>{% endfor %}
 </div>
 <section><h2>Submitted files</h2>
 {% for name,body in files %}<details><summary>{{ name }}</summary><pre>{{ body }}</pre></details>{% endfor %}
 {% if user.is_staff %}<form action="rerun/" method="post">{% csrf_token %}<button>Rerun saved tests</button></form>
-{% else %}<details><summary>Restore submission</summary><p>Replace {{ item.task.slug }}/ on remote main with these files.</p>
+{% else %}<details><summary>Restore submission</summary><p>Replace {{ item.task.workdir }}/ on remote main with these files.</p>
 <form action="/restore/" method="post">{% csrf_token %}<button name="attempt" value="{{ item.pk }}">Restore files</button></form></details>{% endif %}
 </section>
 {% endif %}

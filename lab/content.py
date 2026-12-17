@@ -1,9 +1,11 @@
-"""One content contract for starter files, submissions and local reference tests."""
+"""One content contract for submissions and local reference tests."""
 
 import re
 from pathlib import Path
 
 import yaml
+
+from courses.generators import generate
 
 SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
 TAG = re.compile(rf"eval-({SLUG})-([1-9][0-9]{{0,8}})")
@@ -54,20 +56,36 @@ def arguments(command):
     )
 
 
+def materialize(recipe):
+    cases = []
+    for template in recipe["cases"]:
+        case = template.copy()
+        if "generate" in case:
+            case.update(generate(case.pop("generate")))
+        cases.append(case)
+    return {**recipe, "cases": cases}
+
+
 def catalog(root=Path("courses")):
     profiles = yaml.safe_load((root / "languages.yml").read_text())
     tasks = {}
+    folders = set()
     for file in sorted(root.glob("*/*/task.yml")):
         folder = file.parent
         name = folder.name
         data = yaml.safe_load(file.read_text())
         profile = profiles[data["language"]]
         cases = data["cases"]
+        workdir = data["workdir"]
         if not (
             re.fullmatch(SLUG, name)
             and len(name) <= 50
             and name not in tasks
+            and re.fullmatch(SLUG, workdir)
+            and len(workdir) <= 50
+            and workdir not in folders
             and re.fullmatch(r"[a-z0-9][a-z0-9:._/@-]+", profile["image"])
+            and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", profile["entry"])
             and arguments(profile.get("build", []))
             and arguments(profile["run"])
             and profile["run"]
@@ -76,7 +94,8 @@ def catalog(root=Path("courses")):
             and 1 <= len(cases) <= 20
         ):
             raise ValueError(f"Invalid task or profile: {file}")
-        for case in cases:
+        folders.add(workdir)
+        for case in materialize(data)["cases"]:
             if not (
                 arguments([case["name"], case.get("stdin", ""), case["stdout"]])
                 and arguments(case.get("args", []))
@@ -86,13 +105,14 @@ def catalog(root=Path("courses")):
             ):
                 raise ValueError(f"Invalid test in {file}")
         readme = (folder / "README.md").read_bytes()
-        files = sources([*local(folder / "starter"), ("README.md", readme)])
+
         tasks[name] = dict(
             title=data["title"],
             section=folder.parent.name,
             language=data["language"],
-            instructions=files["README.md"],
-            starter=files,
+            instructions=readme.decode(),
+            workdir=workdir,
+            position=data["position"],
             recipe={**profile, "cases": cases},
         )
     if not tasks:

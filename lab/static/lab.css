@@ -63,3 +63,13 @@ aside{display:none}
 .meter{margin-bottom:20px}
 .icon{min-width:34px;padding:8px}
 }
+.compile{white-space:pre-wrap;overflow-wrap:anywhere}
+.diff{margin-top:12px}
+.diff>div{padding:7px 10px}
+.diff .expected,.diff .received{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:baseline;font-size:14px}
+.diff code{white-space:pre-wrap;overflow-wrap:anywhere}
+.expected{background:#e5f7ef}
+.received{background:#fff0eb}
+.expected mark{background:#99eac0}
+.received mark{background:#ffbca8}
+.diff mark{color:inherit;font-weight:bold}

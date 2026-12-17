@@ -29,15 +29,15 @@ deny ssh "${options[@]}" -p "$GIT_PORT" git@127.0.0.1 id
 grep -q 'Only Git operations' "$tmp/output"
 repo config user.email alice@example.test
 repo config user.name Alice
+test "$(repo ls-files)" = README.md
+mkdir "$tmp/repo/hello" "$tmp/repo/fibo"
 cat > "$tmp/repo/hello/main.c" <<'C'
 #include <stdio.h>
-int main(void) {
-    char name[33];
-    if (scanf("%32s", name) == 1) printf("Hello, %s!\n",name);
-}
+int main(void) { puts("Hello, World!"); }
 C
-echo 'print(1)' > "$tmp/repo/fibo/main.py"
-repo commit -am solutions
+echo 'int main(void){int unused; return 0;}' > "$tmp/repo/fibo/main.c"
+repo add hello fibo
+repo commit -m solutions
 repo tag eval-hello-1
 deny repo push origin eval-hello-1
 repo push origin main
@@ -56,10 +56,11 @@ for _ in range(60):
     time.sleep(1)
 assert marks=={"eval-fibo-1":0,"eval-hello-1":100},marks
 assert Run.objects.count()==2
+assert all(c["verdict"]=="Build or program error" for c in Run.objects.get(score=0).checks)
 write_tree(Workspace.objects.get(name="alice"),Task.objects.get(slug="fibo"))
 '
 repo pull --ff-only
-cmp courses/Foundations/fibo/starter/main.py "$tmp/repo/fibo/main.py"
+test ! -e "$tmp/repo/fibo"
 repo diff --exit-code eval-hello-1 -- hello
 web reconcile
 ssh "${options[@]}" -p "$GIT_PORT" -MNf -S "$tmp/session" git@127.0.0.1

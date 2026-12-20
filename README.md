@@ -58,11 +58,13 @@ For an actual class, skip the demo and use a staff account and student logins.
 
 ```sh
 scripts/ctl exec web python manage.py createsuperuser
-scripts/ctl exec web python manage.py enroll --student alice
+scripts/add-student
 scripts/ctl exec -T web python manage.py enroll --csv /dev/stdin < /private/roster.csv
 ```
 
-Use individual enrollment or a CSV with a `username,password` header.
+Run `scripts/add-student` from the server terminal. Enter each username
+and confirm the hidden initial password. An empty username ends the session.
+Existing accounts are skipped. For bulk enrollment use a CSV with a `username,password` header.
 Names contain 2–40 lowercase ASCII letters, numbers or hyphens, beginning
 with a letter. Keep rosters private and remove plaintext passwords after
 distribution. Existing passwords survive repeated imports. Students change

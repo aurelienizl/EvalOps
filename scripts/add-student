@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if ! [ -t 0 ]; then
+    echo "Run this command in an interactive terminal (use ssh -t for remote commands)." >&2
+    exit 1
+fi
+
+exec scripts/ctl exec web python manage.py shell --verbosity 0 -c '
+import re
+from getpass import getpass
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from lab.management.commands.enroll import Command
+
+print("Use 2–40 lowercase letters, digits or hyphens, starting with a letter.")
+try:
+    while True:
+        name = input("Student username (Enter to finish): ").strip()
+        if not name:
+            break
+        if not re.fullmatch("[a-z][a-z0-9-]{1,39}", name):
+            print("Invalid username. Example: alice-01")
+            continue
+        if User.objects.filter(username=name).exists():
+            print("Account already exists. No changes made.")
+            continue
+        while True:
+            password = getpass("Initial password (Enter to cancel): ")
+            if not password:
+                break
+            if password != getpass("Confirm password: "):
+                print("Passwords do not match.")
+                continue
+            try:
+                with transaction.atomic():
+                    Command().create(name, password)
+            except ValidationError as exc:
+                print(" ".join(exc.messages))
+                continue
+            except IntegrityError:
+                print("Could not create account. Check for a duplicate username.")
+            break
+except (EOFError, KeyboardInterrupt):
+    print()
+'

@@ -17,3 +17,7 @@ a[(b+c)]
 YES
 NO
 ```
+
+## Submission
+
+Submit only `main.py`.

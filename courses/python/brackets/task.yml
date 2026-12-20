@@ -3,5 +3,5 @@ position: 3
 workdir: brackets
 submissions: 10
 difficulty: 2
-files: [main.py]
+entrypoint: main.py
 image: python

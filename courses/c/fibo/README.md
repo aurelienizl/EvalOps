@@ -23,3 +23,9 @@ Inputs fit a signed 32-bit integer. For values outside the supported range, prin
 8
 INVALID
 ```
+
+## Submission
+
+Submit only `main.c`.
+
+Compiler flags are `-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address -fno-omit-frame-pointer -fno-builtin -no-pie`.

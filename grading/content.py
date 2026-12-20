@@ -102,95 +102,16 @@ def load(path):
 
 
 def validate(recipe):
-    paths = recipe.get("files", [])
+    entry = recipe["entrypoint"]
     require(
-        arguments(paths)
-        and ("files" not in recipe or paths)
-        and len(set(paths)) == len(paths),
-        "expected unique file paths",
+        isinstance(entry, str) and valid_path(entry) and entry.endswith((".py", ".sh")),
+        "entrypoint must be a relative .py or .sh path inside tests/",
     )
-    tree = dict.fromkeys(paths, "")
-    tree.update(recipe["workspace"])
-    require(all(valid_path(name) for name in tree), "invalid file path")
-    for name in tree:
-        require(
-            not any(p.as_posix() in tree for p in Path(name).parents),
-            "file and directory conflict",
-        )
-    require(re.fullmatch(r"[a-z0-9][a-z0-9:._/@-]+", recipe["image"]), "invalid image")
-    for key in ("run", "build", "flags", "check"):
-        if key in recipe:
-            require(
-                arguments(recipe[key]) and recipe[key], f"invalid {key} argument list"
-            )
+    require("tests/" + entry in recipe["suite"], f"missing tests/{entry}")
     number(recipe["memory"], 32, 1024)
     number(recipe["seconds"], 1, 30)
-    rules = mapping(recipe["rules"], "max_line_length no_tabs no_trailing_whitespace")
-    for key, value in rules.items():
-        if key == "max_line_length":
-            number(value, 1, 1000)
-        else:
-            require(type(value) is bool, f"expected boolean for {key}")
-    forbidden = recipe["forbidden"]
-    require(
-        arguments(forbidden)
-        and all(re.fullmatch(r"[a-zA-Z_]\w*", x) for x in forbidden),
-        "invalid forbidden functions",
-    )
-    if "compiler" in recipe:
-        require(
-            recipe["compiler"] == "gcc" and "flags" in recipe and "build" not in recipe,
-            "invalid C profile",
-        )
-        require(
-            (not paths or any(f.endswith(".c") for f in tree)) and "answer" not in tree,
-            "expected C sources and reserved output answer",
-        )
-    else:
-        require(
-            not forbidden and "flags" not in recipe,
-            "function checks and flags require the gcc profile",
-        )
-    cases = recipe["cases"]
-    require(isinstance(cases, list) and len(cases) <= 100, "expected at most 100 cases")
-    budget = 0
-    for case in cases:
-        mapping(
-            case, "name args stdin stdout stderr exit seconds private weight generate"
-        )
-        if "generate" in case:
-            require(
-                not ({"stdin", "stdout"} & case.keys()),
-                "generated tests supply stdin and stdout",
-            )
-            require(
-                isinstance(case["generate"], str) and case["generate"].isidentifier(),
-                "invalid generator name",
-            )
-        require(
-            arguments(
-                [
-                    case["name"],
-                    case.get("stdin", ""),
-                    case.get("stdout", "") if "generate" in case else case["stdout"],
-                    case.get("stderr", ""),
-                ]
-            )
-            and case["name"],
-            "expected text for name and streams",
-        )
-        require(arguments(case.get("args", [])), "expected argument list")
-        require(type(case.get("private", False)) is bool, "expected boolean private")
-        number(case.get("exit", 0), 0, 123)
-        seconds = case.get("seconds", recipe["seconds"])
-        number(seconds, 1, 30)
-        budget += seconds
-        require(budget <= 900, "total test time exceeds 15 minutes")
-        number(case.get("weight", 1), 1, 100)
-        require(
-            max(len(case.get(k, "").encode()) for k in ("stdout", "stderr")) <= 32768,
-            "expected stream exceeds output limit",
-        )
+    require(isinstance(recipe.get("settings", {}), dict), "settings must be a mapping")
+    json.dumps(recipe, allow_nan=False)
 
 
 def assets(directory, limit=MAX_SIZE):
@@ -246,13 +167,14 @@ def image_tag(context):
     return "evalops-course:" + digest.hexdigest()
 
 
-OPTIONS = "compiler flags build run seconds memory rules check forbidden settings"
+OPTIONS = "seconds memory settings"
 
 
 def exercise(folder, course, shared, image):
     data = mapping(
         load(folder / "task.yml"),
-        "title position workdir submissions difficulty files language image " + OPTIONS,
+        "title position workdir submissions difficulty entrypoint language image "
+        + OPTIONS,
     )
     number(data["submissions"], 1, 2147483647)
     number(data["difficulty"], 1, 5)
@@ -264,7 +186,7 @@ def exercise(folder, course, shared, image):
     language = data.get("language", course["language"])
     require(isinstance(language, str) and 0 < len(language) <= 80, "invalid language")
     tests = assets(folder / "tests")
-    require("main.py" in tests, "missing tests/main.py")
+    require("entrypoint" in data, "missing entrypoint")
     scripts = {**shared, **{"tests/" + p: b for p, b in tests.items()}}
     for path, body in scripts.items():
         if path.endswith(".py"):
@@ -273,17 +195,13 @@ def exercise(folder, course, shared, image):
     recipe = {
         "memory": 128,
         "seconds": 2,
-        "forbidden": [],
+        "entrypoint": data["entrypoint"],
         **defaults,
-        **{k: data[k] for k in (*OPTIONS.split(), "files") if k in data},
+        **{k: data[k] for k in OPTIONS.split() if k in data},
         "image": image(data["image"]),
-        "rules": {**defaults.get("rules", {}), **data.get("rules", {})},
         "workspace": pack(assets(folder / "workspace")),
         "suite": pack(scripts),
-        "cases": load(folder / "tests/cases.yml") if "cases.yml" in tests else [],
     }
-    require(isinstance(recipe.get("settings", {}), dict), "settings must be a mapping")
-    json.dumps(recipe, allow_nan=False)
     validate(recipe)
     subject = folder / "README.md"
     require(

@@ -16,6 +16,7 @@ export COURSES_DIR="$tmp/courses"
 cp -R courses "$COURSES_DIR"
 tar -C examples -czf "$tmp/functions.tar.gz" functions
 tar -C "$COURSES_DIR" -xzf "$tmp/functions.tar.gz"
+sed -i 's/entrypoint: main.py/entrypoint: check.sh/' "$COURSES_DIR/functions/length/task.yml"
 scripts/start
 web() { scripts/ctl exec -T web python manage.py "$@"; }
 web test lab.tests.Classroom
@@ -83,6 +84,7 @@ for _ in range(60):
     time.sleep(1)
 assert marks=={"eval-fibo-1":0,"eval-hello-1":100,"eval-rotate-1":100,"eval-length-1":100},marks
 assert Run.objects.count()==4
+assert len(Run.objects.get(attempt__tag="eval-length-1").checks)==2
 assert [c["verdict"] for c in Run.objects.get(score=0).checks]==["Build failed"]
 write_tree(Workspace.objects.get(name="alice"),Task.objects.get(slug="fibo"))
 '

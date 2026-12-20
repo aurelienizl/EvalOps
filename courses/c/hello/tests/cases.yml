@@ -1,2 +1,0 @@
-- {name: Exact greeting, stdout: "Hello, World!\n"}
-- {name: Independent of input, stdin: "visitor\n", stdout: "Hello, World!\n"}

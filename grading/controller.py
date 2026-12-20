@@ -1,4 +1,4 @@
-"""Run teacher Python in the course container, isolated from the worker and student UID."""
+"""Run the selected teacher script in the course container, isolated from the worker and student UID."""
 
 import base64
 import json
@@ -9,20 +9,28 @@ from pathlib import Path
 from .sandbox import archive, execute
 
 TEACHER = 11000
-BOOTSTRAP = """
-import sys, runpy
-sys.path[:0] = ['/suite', '/suite/tests', '/suite/shared']
-import evalops
-runpy.run_path('/suite/tests/main.py', run_name='__main__')
-evalops._request('done')
-"""
 
 
 def drive(name, recipe, files, handle):
     config = {k: v for k, v in recipe.items() if k not in ("suite", "workspace")}
     private = {p: base64.b64decode(b) for p, b in recipe["suite"].items()}
-    private["input.json"] = json.dumps({"config": config, "files": files})
-    private["evalops.py"] = Path(__file__).with_name("evalops.py").read_text()
+    private["input.json"] = json.dumps(
+        {
+            "config": config,
+            "files": files,
+            "injected": list(recipe.get("workspace", {})),
+        }
+    )
+    for helper in (
+        "evalops.py",
+        "evalops.sh",
+        "launch.sh",
+        "cli.py",
+        "difference.py",
+        "c_build.py",
+    ):
+        private[helper] = Path(__file__).with_name(helper).read_bytes()
+    entry = recipe.get("entrypoint", "main.py")
     result = execute(
         name, ["tar", "-C", "/suite", "-xf", "-"], 10, archive(private), user=TEACHER
     )
@@ -41,11 +49,9 @@ def drive(name, recipe, files, handle):
         "-s",
         "KILL",
         "1500",
-        "python3",
-        "-I",
-        "-B",
-        "-c",
-        BOOTSTRAP,
+        "/bin/sh",
+        "/suite/launch.sh",
+        entry,
     ]
     # Only the teacher process has this bidirectional channel. Student stdout
     # is collected separately by execute() and is always treated as data.
@@ -61,10 +67,9 @@ def drive(name, recipe, files, handle):
                         raise RuntimeError("Teacher script stopped without a report")
                     message = json.loads(line)
                     if message["op"] == "done":
-                        worker.sendall(b"null\n")
                         if proc.wait(timeout=5):
                             raise RuntimeError("Test controller failed")
-                        return
+                        return message["status"]
                     reply = handle(message)
                     worker.sendall(json.dumps(reply).encode() + b"\n")
                 raise RuntimeError("Too many grading requests")

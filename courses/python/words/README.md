@@ -16,3 +16,7 @@ Red, blue! RED.
 red 2
 blue 1
 ```
+
+## Submission
+
+Submit only `main.py`.

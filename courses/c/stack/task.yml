@@ -3,5 +3,5 @@ position: 3
 workdir: stack
 submissions: 10
 difficulty: 2
-files: [main.c]
+entrypoint: main.py
 image: gcc

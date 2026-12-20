@@ -22,21 +22,8 @@
 {% for doc in documents %}<li><a href="{% url 'document' task.pk doc.pk %}" download>{{ doc.path }}</a></li>{% endfor %}
 </ul>{% endif %}
 <h2>Working directory</h2>
-{% if task.recipe.files %}
-<p>Submit exactly these files under <code>{{ task.workdir }}/</code>. Extra files or missing files fail the submission.</p>
-<pre>{% for path in task.recipe.files %}{{ task.workdir }}/{{ path }}{% if not forloop.last %}
-{% endif %}{% endfor %}</pre>
-{% else %}<p>Submit your work in <code>{{ task.workdir }}/</code>.</p>{% endif %}
-{% if compile_command %}<h2>Compiler flags</h2>
-<pre class="compile">{{ compile_command }}</pre>{% endif %}
-{% if task.recipe.forbidden %}<h2>Forbidden functions</h2>
-<p><code>{{ task.recipe.forbidden|join:", " }}</code></p>{% endif %}
-{% if task.recipe.rules %}<h2>Coding rules</h2><ul>
-{% if task.recipe.rules.max_line_length %}<li>Up to {{ task.recipe.rules.max_line_length }} characters per line.</li>{% endif %}
-{% if task.recipe.rules.no_tabs %}<li>No tabs.</li>{% endif %}
-{% if task.recipe.rules.no_trailing_whitespace %}<li>No trailing whitespace.</li>{% endif %}
-</ul>{% endif %}
-<p>Default time limit per test is {{ task.recipe.seconds }} second{{ task.recipe.seconds|pluralize }}. Match all output and line endings exactly.</p>
+<p>Submit your work in <code>{{ task.workdir }}/</code>.</p>
+<p>Default time limit per test is {{ task.recipe.seconds }} second{{ task.recipe.seconds|pluralize }}.</p>
 </article></section>
 <aside class="exercise-sidebar">
 {% if uri %}

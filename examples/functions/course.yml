@@ -2,7 +2,4 @@ title: C functions
 language: C
 defaults:
   seconds: 2
-  compiler: gcc
-  flags: [-std=c99, -Wall, -Wextra, -Werror, -pedantic, -fsanitize=address, -fno-omit-frame-pointer, -fno-builtin, -no-pie]
-  run: [./answer]
   memory: 256

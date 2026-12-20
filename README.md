@@ -92,7 +92,7 @@ scripts/start
 ```
 
 [Authoring exercises and multi-file projects](courses/README.md) explains
-how to publish a course from a separate directory, test reference solutions
+how to select a Python or shell entrypoint, publish a course, test reference solutions
 and inject a driver for non-executable assignments. The standalone
 [grading package](grading/) needs Python and PyYAML for validation and
 Docker for execution. It has no dependency on Django, Git or PostgreSQL.
@@ -149,7 +149,7 @@ access to the Docker socket is equivalent to host administration. Each submissio
 runs in one disposable container as non-root users without a network, credentials, capabilities or host
 mounts, with a read-only root filesystem, bounded temporary storage, a time
 limit and CPU, memory, process and output limits. Each case has a distinct runtime UID and shares the submission container,
-including its temporary space and process namespace. The Python test controller runs
+including its temporary space and process namespace. The private Python or shell entrypoint runs
 as a separate user with a private directory. Only teacher-provided workspace files
 are merged with student files. Containers share the host
 kernel. Use an isolated grading host or stronger sandbox before accepting

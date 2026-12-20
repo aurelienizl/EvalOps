@@ -3,5 +3,5 @@ position: 1
 workdir: rotate
 submissions: 10
 difficulty: 1
-files: [main.py]
+entrypoint: main.py
 image: python

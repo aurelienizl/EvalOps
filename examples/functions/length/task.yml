@@ -3,12 +3,7 @@ position: 5
 workdir: length
 submissions: 10
 difficulty: 2
-files: [include/length.h, src/length.c]
-forbidden: [strlen, strnlen]
-rules:
-  max_line_length: 100
-  no_tabs: true
-  no_trailing_whitespace: true
+entrypoint: main.py
 image: gcc
 settings:
   long_length: 4096

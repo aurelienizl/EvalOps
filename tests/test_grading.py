@@ -6,9 +6,8 @@ import unittest
 from pathlib import Path
 
 from grading.content import catalog, materialize, pack, validate
-from grading.grader import assess, compare
+from grading.grader import assess
 from grading.images import build_images
-from grading.sandbox import Result
 
 CORRECT = """#include "include/length.h"
 size_t my_length(const char *text)
@@ -56,16 +55,39 @@ class Suite(unittest.TestCase):
                 catalog(root)
 
     def test_manifest(self):
-        for files in ({"src/length.c": CORRECT}, {**self.files, "a.out": "junk"}):
+        for files in (
+            {"src/length.c": CORRECT},
+            {**self.files, "a.out": "junk"},
+            {"include": "junk", "main.c/x": "conflict"},
+        ):
             self.assertEqual(assess(self.recipe, files)[1][0]["label"], "File layout")
-        for paths in (["../main.c"], ["src", "src/main.c"], ["a.c", "a.c"]):
+        for entry in ("../check.sh", "/main.py", "main.py; echo hi", "other.py", None):
             with self.assertRaises(ValueError):
-                validate({**self.recipe, "files": paths})
-        for case in ({"seconds": 0}, {"exit": "1"}, {"stderr": False}, {"timeot": 100}):
-            with self.assertRaises(ValueError):
-                validate(
-                    {**self.recipe, "cases": [{"name": "bad", "stdout": "", **case}]}
-                )
+                validate({**self.recipe, "entrypoint": entry})
+
+    def test_shell_entrypoint(self):
+        recipe = {**self.recipe, "entrypoint": "check.sh"}
+        validate(recipe)
+        score, rows = assess(recipe, self.files)
+        self.assertEqual(score, 100, rows)
+        self.assertEqual(len(rows), 2)
+        score, rows = assess(
+            recipe,
+            {**self.files, "src/length.c": CORRECT.replace("return i;", "return 0;")},
+        )
+        self.assertEqual(score, 50, rows)
+
+    def test_plain_shell_status(self):
+        recipe = {
+            **self.recipe,
+            "entrypoint": "nested/test suite.sh",
+            "suite": pack(
+                {"tests/nested/test suite.sh": b"test -f /work/arbitrary.txt"}
+            ),
+        }
+        validate(recipe)
+        self.assertEqual(assess(recipe, {"arbitrary.txt": "ok"})[0], 100)
+        self.assertEqual(assess(recipe, {"different.txt": "ok"})[0], 0)
 
     def test_gates(self):
         for src, label in [
@@ -84,20 +106,23 @@ class Suite(unittest.TestCase):
     def test_custom_check(self):
         recipe = {
             **self.recipe,
-            "check": ["python3", "-I", "style.py"],
-            "workspace": {
-                **self.recipe["workspace"],
-                **pack({"style.py": b"raise SystemExit(1)"}),
-            },
+            "entrypoint": "custom.py",
+            "suite": pack(
+                {
+                    "tests/custom.py": b"""import evalops as lab
+lab.gate("Coding rules", "TODO" not in lab.files["unusual.txt"])
+lab.check("Contents",lab.files["unusual.txt"] == "ok")
+"""
+                }
+            ),
         }
-        validate(recipe)
-        score, rows = assess(recipe, self.files)
+        score, rows = assess(recipe, {"unusual.txt": "TODO"})
         self.assertEqual(score, 0)
         self.assertEqual(rows[0]["label"], "Coding rules")
+        self.assertEqual(assess(recipe, {"unusual.txt": "ok"})[0], 100)
 
     def test_custom_script(self):
         recipe = materialize(catalog()["rotate"]["recipe"])
-        recipe.pop("files")
         recipe["settings"] = {"expected": 42}
         recipe["suite"] = pack(
             {
@@ -105,6 +130,7 @@ class Suite(unittest.TestCase):
 from helper import value
 from shared_check import passed
 lab.architecture(["main.py"])
+lab.program(["python3","main.py"])
 result = lab.run(stdin=str(value))
 lab.check("Computed result", passed(result, lab.settings["expected"]))
 lab.test("Private suite inaccessible", stdin="probe", stdout="blocked\\n")
@@ -113,7 +139,6 @@ lab.test("Private suite inaccessible", stdin="probe", stdout="blocked\\n")
                 "shared/shared_check.py": b"def passed(result,n): return result.code==0 and int(result.stdout)==n",
             }
         )
-        recipe["cases"] = []
         code = """data=input()
 if data=='probe':
     try:
@@ -141,14 +166,19 @@ else:
 
     def test_timeout_and_streams(self):
         recipe = catalog()["rotate"]["recipe"]
-        recipe["cases"] = [
-            dict(name="hang", args=["hang"], seconds=1, stdout=""),
-            dict(name="warning", args=["warn"], stdout="", stderr="warn\n", exit=3),
-            dict(name="exit", args=["warn"], stdout="", stderr="warn\n"),
-            dict(name="stderr", args=["warn"], stdout="", exit=3),
-            dict(name="stdout", args=["ok"], stdout="test", private=True),
-            dict(name="final", args=["ok"], stdout="ok\n", weight=3),
-        ]
+        recipe["suite"] = pack(
+            {
+                "tests/main.py": b"""import evalops as lab
+lab.program(["python3","main.py"])
+lab.test("hang",args=["hang"],seconds=1)
+lab.test("warning",args=["warn"],stderr="warn\\n",exit=3)
+lab.test("exit",args=["warn"],stderr="warn\\n")
+lab.test("stderr",args=["warn"],exit=3)
+lab.test("stdout",args=["ok"],stdout="test",private=True)
+lab.test("final",args=["ok"],stdout="ok\\n",weight=3)
+"""
+            }
+        )
         code = """import sys
 if sys.argv[1] == "hang":
     while True: pass
@@ -172,7 +202,3 @@ print("ok")
         )
         self.assertNotIn("diff", rows[4])
         self.assertIn("diff", rows[3])
-
-    def test_hidden_feedback(self):
-        case = dict(name="hidden", stdout="", private=True)
-        self.assertNotIn("diff", compare(case, Result(diagnostic="secret")))

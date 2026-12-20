@@ -18,3 +18,7 @@ Merge all overlapping intervals, including those that share an endpoint. Keep in
 1 5
 6 8
 ```
+
+## Submission
+
+Submit only `main.py`.

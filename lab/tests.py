@@ -14,8 +14,6 @@ from django.utils.timezone import now
 
 from grading.content import InvalidSource, catalog, sources
 from grading.difference import diff
-from grading.grader import assess
-from grading.sandbox import Result
 
 from . import repository as repos
 from .jobs import process, take
@@ -111,13 +109,12 @@ class Classroom(TestCase):
         self.assertContains(page, "LEVEL 2")
         self.assertContains(self.client.get("/practice/stack/"), "Data%20structures")
 
-    def test_layout_failure_is_graded(self):
-        repos.write_tree(self.ws, self.task, {"trash.txt": "!"})
+    def test_admission_leaves_layout_to_entrypoint(self):
+        repos.write_tree(self.ws, self.task, {"nonstandard.txt": "!"})
         item = self.submit()
-        process()
-        run = item.runs.get()
-        self.assertEqual(run.score, 0)
-        self.assertEqual(run.checks[0]["label"], "File layout")
+        self.assertEqual(item.recipe["entrypoint"], "main.py")
+        self.assertNotIn("files", item.recipe)
+        self.assertEqual(item.runs.get().status, "waiting")
 
     def test_workdir(self):
         self.task.workdir = "new-folder"
@@ -328,26 +325,18 @@ class Classroom(TestCase):
         self.assertEqual(diff("a\n", "a\n\n")["line"], 2)
         self.assertEqual(diff("", "\t ")["received"]["change"], r"\t␠")
 
-    @patch("grading.grader.sandbox")
-    @patch(
-        "grading.grader.execute",
-        return_value=Result(output="ok", diagnostic="sensitive"),
-    )
-    def test_minimal_feedback(self, execute, sandbox):
+    def test_minimal_feedback(self):
         item = self.submit()
-        recipe = {
-            "run": ["./answer"],
-            "seconds": 2,
-            "cases": [
-                {
-                    "name": "Formatting",
-                    "stdin": "secret",
-                    "stdout": "ok\nprivate line\n",
-                }
-            ],
-        }
-        score, checks = assess(recipe, item.sources)
-        self.assertEqual(score, 0)
+        score = 0
+        checks = [
+            dict(
+                label="Formatting",
+                weight=1,
+                passed=False,
+                verdict="Different stdout",
+                diff=diff("ok\nprivate line\n", "ok"),
+            )
+        ]
         item.runs.update(status="done", score=score, checks=checks)
         self.client.force_login(self.alice)
         page = self.client.get(f"/attempts/{item.pk}/")

@@ -11,6 +11,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 
 
 @dataclass(frozen=True)
@@ -149,12 +150,17 @@ def sandbox(recipe, files):
             path: base64.b64decode(blob)
             for path, blob in recipe.get("workspace", {}).items()
         }
-        result = execute(
-            name,
-            ["tar", "-xf", "-"],
-            10,
-            archive({**files, **recipe.get("overlay", {}), **workspace}),
-        )
+        # A file/directory collision must not prevent the teacher's layout check.
+        # The suite still sees every original path via lab.files.
+        directories = {str(p) for f in workspace for p in PurePosixPath(f).parents}
+        merged = {
+            f: body
+            for f, body in files.items()
+            if f not in directories
+            and not any(str(p) in workspace for p in PurePosixPath(f).parents)
+        }
+        merged.update(workspace)
+        result = execute(name, ["tar", "-xf", "-"], 10, archive(merged))
         if result.failure or result.code:
             raise RuntimeError("Could not stage project")
         yield name

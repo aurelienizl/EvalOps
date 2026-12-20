@@ -30,3 +30,9 @@ HEIGHT
 2 4 9
 2
 ```
+
+## Submission
+
+Submit only `main.c`.
+
+Compiler flags are `-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address -fno-omit-frame-pointer -fno-builtin -no-pie`.

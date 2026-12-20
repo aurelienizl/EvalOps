@@ -2,5 +2,4 @@ title: Python
 language: Python
 defaults:
   seconds: 2
-  run: [python, -B, main.py]
   memory: 128

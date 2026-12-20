@@ -14,3 +14,11 @@ Submit this interface in `include/length.h` and include it using
 size_t my_length(const char *text);
 #endif
 ```
+
+## Submission
+
+Submit only `include/length.h` and `src/length.c`.
+
+Compiler flags are `-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address -fno-omit-frame-pointer -fno-builtin -no-pie`.
+
+Do not call `strlen` or `strnlen`. Use at most 100 characters per line, no tabs and no trailing whitespace.

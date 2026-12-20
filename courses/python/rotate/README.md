@@ -16,3 +16,7 @@ Print the result on one line with single spaces between numbers. For an empty li
 ```text
 4 5 1 2 3
 ```
+
+## Submission
+
+Submit only `main.py`.

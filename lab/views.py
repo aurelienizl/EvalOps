@@ -1,6 +1,5 @@
 import csv
 import io
-import shlex
 import subprocess
 
 from django.conf import settings
@@ -129,7 +128,6 @@ def exercise(request, slug):
     context.update(
         documents=task.documents.only("pk", "path", "task_id"),
         subject=markdown.render(task.instructions),
-        compile_command=shlex.join(task.recipe.get("flags", [])),
     )
     if request.user.is_staff:
         context["students"] = Workspace.objects.order_by("name").only("name")

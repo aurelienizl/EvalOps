@@ -1,0 +1,4 @@
+{% with run=attempt.runs.all.0 %}
+<span class="tag {% if attempt.error or run.status == 'failed' %}tag-danger{% elif run.score == 100 %}tag-success{% endif %}">
+{% if attempt.error %}Rejected{% elif run.score != None %}{{ run.score }}%{% else %}{{ run.status|capfirst }}{% endif %}
+</span>{% endwith %}

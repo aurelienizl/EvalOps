@@ -60,3 +60,14 @@ class Run(models.Model):
 
     class Meta:
         ordering = ("-pk",)
+
+
+class QuotaReset(models.Model):
+    workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT)
+    task = models.ForeignKey(Task, on_delete=models.PROTECT)
+    admin = models.ForeignKey(User, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    through = models.PositiveBigIntegerField()
+
+    class Meta:
+        indexes = [models.Index(fields=["workspace", "task", "-id"])]

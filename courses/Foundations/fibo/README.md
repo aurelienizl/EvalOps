@@ -1,13 +1,25 @@
-Read signed decimal integers from standard input until EOF. Values are separated by whitespace. For each integer n from 0 through 93, print F(n) in decimal. For any other integer print INVALID. Continue after invalid values.
+## Objective
 
-F(0) = 0, F(1) = 1. Each later term is the sum of the preceding two terms. Use an integer type large enough for the final term.
+Read signed decimal integers from standard input until EOF. Values are separated by whitespace. For each integer `n` from **0 through 93**, print the corresponding Fibonacci number in decimal.
 
-Print one result per line, including a final newline. Print nothing for empty input. Inputs fit a signed 32-bit integer.
+- Start with `F(0) = 0` and `F(1) = 1`.
+- Each later term is the sum of the preceding two terms.
+- Use an integer type large enough for the final term.
 
-Example input
+## Input and output
+
+Inputs fit a signed 32-bit integer. For values outside the supported range, print `INVALID` and continue. Print one result per line, including a final newline. Print nothing for empty input.
+
+### Example input
+
+```text
 4 6 -2
+```
 
-Expected output
+### Expected output
+
+```text
 3
 8
 INVALID
+```

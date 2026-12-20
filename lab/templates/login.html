@@ -1,18 +1,9 @@
 {% extends 'base.html' %}
 {% block main %}
-<section class="login">
-<div class="intro">
-<small>EvalOps / Programming lab</small>
-<h1>{% if user.is_authenticated %}Change password{% else %}Sign in{% endif %}</h1>
-<form method="post">{% csrf_token %}{{ form.as_p }}
-<button>{% if user.is_authenticated %}Save password{% else %}Enter classroom →{% endif %}</button></form>
-</div>
-<aside aria-hidden="true">
-<svg viewBox="0 0 300 300" fill="none" stroke="#91ebbf" stroke-width="7">
-<path d="M75 45V255M75 198C75 143 218 165 218 111V52"/>
-<g fill="#18374b"><circle cx="75" cy="254" r="13"/><circle cx="75" cy="197" r="13"/><circle cx="75" cy="110" r="13"/><circle cx="218" cy="110" r="13"/></g>
-<circle fill="#91ebbf" cx="75" cy="45" r="13"/><circle fill="#ffb881" stroke="#ffb881" cx="218" cy="52" r="13"/>
-</svg>
-</aside>
+<section class="auth-card">
+<div class="view-header"><span class="card-system-tag">WORKSPACE // ACCESS</span>
+<h1>{% if user.is_authenticated %}Change password{% else %}Sign in{% endif %}</h1></div>
+<form method="post" class="login-form">{% csrf_token %}{{ form.as_p }}
+<button class="btn btn-primary btn-block">{% if user.is_authenticated %}Save password{% else %}Enter classroom →{% endif %}</button></form>
 </section>
 {% endblock %}

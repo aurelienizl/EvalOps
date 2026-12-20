@@ -17,7 +17,7 @@ from .content import InvalidSource, catalog, sources
 from .difference import diff
 from .grader import Result, assess
 from .jobs import process, take
-from .models import Attempt, Run, Task, Workspace
+from .models import Attempt, QuotaReset, Run, Task, Workspace
 
 
 class Classroom(TestCase):
@@ -109,6 +109,79 @@ class Classroom(TestCase):
         self.assertEqual(
             repos.git(self.ws, "ls-tree", "-r", "--name-only", "main"), b"README.md\n"
         )
+
+    def test_subject_and_sidebar(self):
+        self.task.instructions = (
+            "## Example\n\n**Bold** and `main.c`\n\n<script>alert(1)</script>"
+        )
+        self.task.save()
+        self.client.force_login(self.alice)
+        page = self.client.get("/practice/fibo/?student=bob")
+        self.assertContains(page, "<h2>Example</h2>")
+        self.assertContains(page, "<strong>Bold</strong>")
+        self.assertNotContains(page, "<script>alert")
+        self.assertContains(page, "/students/alice.git")
+        self.assertNotContains(page, "/students/bob.git")
+        self.assertNotContains(page, "Reset quota")
+        self.assertEqual(page.context["remaining"], self.task.limit)
+        self.submit()
+        partial = self.client.get("/practice/fibo/", HTTP_HX_REQUEST="true")
+        self.assertContains(partial, "eval-fibo-1")
+        self.assertContains(partial, "eval-fibo-2")
+        self.assertEqual(partial.context["remaining"], self.task.limit - 1)
+
+    def test_admin_only_quota_reset(self):
+        self.task.limit = 1
+        self.task.save()
+        first = self.submit()
+        first.runs.update(status="done", score=100)
+        self.assertTrue(self.submit(2).error)
+        url = "/quota/fibo/alice/reset/"
+        for user in (self.alice, self.bob, self.teacher):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertEqual(QuotaReset.objects.count(), 0)
+        self.client.force_login(self.alice)
+        self.client.post("/restore/", {"attempt": first.pk})
+        self.assertContains(self.client.get("/practice/fibo/"), "Quota exhausted")
+        admin = User.objects.create_user("admin", is_staff=True, is_superuser=True)
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertContains(
+            self.client.get("/practice/fibo/?student=alice"), "Reset quota for alice"
+        )
+        page = self.client.post(url, follow=True)
+        self.assertEqual(page.context["remaining"], 1)
+        self.assertEqual(QuotaReset.objects.get().admin, admin)
+        self.assertEqual(first.runs.get().score, 100)
+        self.client.post(f"/attempts/{first.pk}/rerun/")
+        self.assertFalse(self.submit(3).error)
+        self.assertTrue(self.submit(4).error)
+        self.assertEqual(Attempt.objects.count(), 4)
+
+    def test_configured_limit(self):
+        from shutil import copy
+
+        from django.core.management import call_command
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "New" / "fibo"
+            folder.mkdir(parents=True)
+            copy("courses/languages.yml", root)
+            (folder / "README.md").write_text("## A subject")
+            task_yml = folder / "task.yml"
+            raw = Path("courses/Foundations/fibo/task.yml").read_text()
+            task_yml.write_text(raw.replace("submissions: 10", "submissions: 3"))
+            call_command("catalog", path=tmp)
+            self.task.refresh_from_db()
+            self.assertEqual(self.task.limit, 3)
+            for value in ("0", "-1", "'10'", "true", ""):
+                task_yml.write_text(
+                    raw.replace("submissions: 10", f"submissions: {value}")
+                )
+                with self.assertRaises(ValueError):
+                    catalog(root)
 
     def test_quota_and_retry(self):
         self.task.limit = 1

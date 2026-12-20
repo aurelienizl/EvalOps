@@ -32,7 +32,7 @@ with random passwords. Sign in with each to see both experiences.
 ## Student workflow
 
 1. Generate an SSH key with `ssh-keygen -t ed25519` if needed. Open
-   **Repository** and paste the contents of the .pub file. Keep the private
+   **Profile** and paste the contents of the .pub file. Keep the private
    key local. Each key can belong to only one student.
 2. Copy the clone command from the page. Verify the host fingerprint with
    your teacher, especially if a previous installation used the same port.
@@ -57,7 +57,7 @@ git push origin eval-fibo-1
    fails because of a deadline, exhausted quota or invalid files.
 
 To undo a mistake, remove one folder with **Reset exercise** or use **Restore
-submission** on an earlier report. **Repository** also provides a full reset,
+submission** on an earlier report. **Profile** also provides a full reset,
 which replaces the entire main tree with only README.md.
 Each change produces a new commit. Previous grades and commits remain available.
 Save local work before pulling with `git pull --ff-only`. If local history
@@ -82,7 +82,11 @@ their password by selecting their username in the navigation.
 The dashboard shows the best completed percentage by student and exercise,
 with CSV export. Select a score to review a student's submissions and code.
 Reruns use the original snapshot and recipe and consume no new attempt.
-**Manage** controls publication, deadlines (UTC) and quotas. All students see
+**Admin** controls publication and deadlines (UTC). Set each exercise's
+`submissions` limit in task.yml. On the dashboard select a student's score,
+then **Reset quota** to restore their full allowance for that exercise.
+Only a Django superuser can do this. Earlier tags, reports and grades remain.
+Continue with the next unused tag number. All students see
 the same published catalog. To suspend a student, deactivate their user in
 `/admin/auth/user/`. The Git gateway checks active status on authentication
 and each Git command. Already running transfers can finish.

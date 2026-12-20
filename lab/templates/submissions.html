@@ -1,0 +1,30 @@
+<div id="submissions" class="exercise-sidebar" hx-get="{{ request.get_full_path }}" hx-trigger="every 8s" hx-swap="outerHTML">
+<section class="card">
+<div class="card-tab">EVALUATION // SUBMISSIONS</div>
+{% if ws %}
+<div class="quota"><span>Submissions left</span><strong class="{% if not remaining %}text-error{% endif %}">{{ remaining }} / {{ task.limit }}</strong></div>
+<progress aria-label="Remaining submissions" value="{{ remaining }}" max="{{ task.limit }}"></progress>
+{% if closed %}<p class="card-subtitle">The deadline has passed.</p>
+{% elif not remaining %}<p class="card-subtitle">Quota exhausted. Only an administrator can reset it.</p>
+{% elif not user.is_staff %}
+<div class="heading"><span class="card-system-tag">NEXT TAG // MAIN</span><button class="btn" data-copy="submit-command" type="button">Copy commands</button></div>
+<pre id="submit-command">git add {{ task.recipe.entry }}
+git commit -m "Solve {{ task.slug }}"
+git push origin main
+git tag eval-{{ task.slug }}-{{ next }}
+git push origin eval-{{ task.slug }}-{{ next }}</pre>
+{% endif %}
+{% else %}<p class="empty-message">{{ task.limit }} submissions per student. Select a student to see their balance and Git URI.</p>{% endif %}
+</section>
+<section class="card">
+<div class="card-tab">HISTORY // SUBMISSION TAGS</div>
+<div class="history-list">
+{% for item in attempts %}
+<a class="history-item" href="{% url 'report' item.pk %}" hx-get="{% url 'report' item.pk %}" hx-target="#report-body" hx-select="#report-content" hx-swap="innerHTML">
+<div class="history-summary"><strong>{{ item.tag }}</strong>{% include 'status.html' with attempt=item %}</div>
+{% if not ws %}{{ item.workspace.name }} · {% endif %}<time>{{ item.received|date:"j M Y, H:i:s" }} UTC</time> <span aria-hidden="true">↗</span>
+</a>
+{% empty %}<p class="empty-message">No submissions yet.</p>{% endfor %}
+</div>
+</section>
+</div>

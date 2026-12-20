@@ -81,6 +81,8 @@ def catalog(root=Path("courses")):
             re.fullmatch(SLUG, name)
             and len(name) <= 50
             and name not in tasks
+            and type(data.get("submissions")) is int
+            and 1 <= data["submissions"] <= 2147483647
             and re.fullmatch(SLUG, workdir)
             and len(workdir) <= 50
             and workdir not in folders
@@ -108,6 +110,7 @@ def catalog(root=Path("courses")):
 
         tasks[name] = dict(
             title=data["title"],
+            limit=data["submissions"],
             section=folder.parent.name,
             language=data["language"],
             instructions=readme.decode(),

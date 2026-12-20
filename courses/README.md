@@ -9,11 +9,11 @@ courses/Foundations/fibo/
 ```
 
 The section name groups exercises on the dashboard. The folder slug is the
-tag identifier. The unique workdir field names the folder students create. Keep it unique across sections and stable
-after publishing. Start with a lowercase ASCII letter and use up to 50
+tag identifier. The workdir field names the folder students create. Keep both
+unique across sections and stable after publishing. Start with a lowercase ASCII letter and use up to 50
 letters, digits and internal hyphens. A new repository contains only [workspace.md](workspace.md)
-as its root README.md. The task README.md appears on the exercise page as
-plain text. Keep this catalog private, including its generators and test data.
+as its root README.md. The task README.md renders as Markdown on the left of the exercise page.
+Use headings, tables, lists and fenced code blocks. Raw HTML is disabled. Keep this catalog private, including its generators and test data.
 
 ## Define cases
 
@@ -22,6 +22,7 @@ title: Fibonacci numbers
 language: C
 position: 2
 workdir: fibo
+submissions: 10
 cases:
   - name: Base case
     stdin: "0\n"
@@ -34,6 +35,11 @@ cases:
   - name: Complete range
     generate: fibonacci
 ```
+
+Set `submissions` to a positive integer. This is the total allowance per
+student for this exercise. Changing it and importing the catalog updates
+the limit without erasing submissions. A superuser can reset one student's
+allowance from the exercise page. Restoring files never resets quota.
 
 Use strings for stdin and stdout. Optional args is a list of string arguments
 appended to the run command. One to twenty cases are allowed. A case passes
@@ -82,16 +88,26 @@ require additional grading strategies.
 
 ## Validate and publish
 
-Check definitions without publishing, then optionally mount a trusted solution
-directory for a real grading run. Pull new toolchain images before doing so.
+For a running installation and an existing language, use the two commands
+below from the project root. Validation checks the definitions. Publishing
+updates the database in one transaction. Neither command changes a student's
+Git repository. Reload Courses to see the new exercise.
 
 ```sh
-scripts/ctl run --rm --no-deps -v "$PWD/courses:/app/courses:ro" web python manage.py catalog --check
-scripts/ctl run --rm --no-deps -v "$PWD/courses:/app/courses:ro" -v "$PWD/../solutions/fibo:/answer:ro" worker python manage.py grade --check fibo /answer
-scripts/start
+scripts/publish --check
+scripts/publish
 ```
 
-Startup imports the catalog without modifying existing repositories.
+You can also mount a trusted solution directory to check the assignment
+in the real grading sandbox before publishing.
+
+```sh
+scripts/ctl run --rm --no-deps -v "$PWD/courses:/app/courses:ro" -v "$PWD/../solutions/fibo:/answer:ro" worker python manage.py grade --check fibo /answer
+```
+
+Run `scripts/start` instead of `scripts/publish` when adding a new toolchain
+image or changing Python generators. Keep the source files in the catalog
+for subsequent builds. Startup imports the catalog without modifying existing repositories.
 New assignments are initially published. Existing publication settings,
-deadlines, quotas and historical submissions survive reimport. To retire a
-task, unpublish it through Manage. Students create their own work directories.
+deadlines and historical submissions survive reimport. To retire a
+task, unpublish it through Admin. Students create their own work directories.

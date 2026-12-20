@@ -9,6 +9,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from . import quota
 from .content import MAX_SIZE, TAG, InvalidSource, materialize, sources
 from .models import Attempt, Run, Task, Workspace
 
@@ -145,12 +146,7 @@ def ingest(workspace, tag):
             return "Tag already processed."
         if not ws.owner.is_active:
             reason = "Account disabled."
-        used = (
-            previous.filter(task=task, runs__status__in=("waiting", "running", "done"))
-            .values("pk")
-            .distinct()
-            .count()
-        )
+        used = quota.used(ws, task)
         if not reason and used >= task.limit:
             reason = "Attempt limit reached."
         item = Attempt.objects.create(

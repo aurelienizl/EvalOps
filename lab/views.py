@@ -9,8 +9,12 @@ from django.db import IntegrityError, connection, transaction
 from django.db.models import Max, Prefetch
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
+from markdown_it import MarkdownIt
 
+from . import quota
 from .models import Attempt, Run, Task, Workspace
 from .repository import install_key, write_tree
 
@@ -79,26 +83,56 @@ def home(request):
     )
 
 
+def git_uri(ws):
+    return f"ssh://git@{settings.DOMAIN}:{settings.GIT_PORT}/students/{ws.name}.git"
+
+
+markdown = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
+
+
 @login_required
 def exercise(request, slug):
     task = get_object_or_404(Task, pk=slug, published=True)
     items = history(request).filter(task=task)
+    ws = None
+    if not request.user.is_staff:
+        ws = get_object_or_404(Workspace, owner=request.user)
+    elif request.GET.get("student"):
+        ws = get_object_or_404(Workspace, name=request.GET["student"])
+    numbers = [int(item.tag.rsplit("-", 1)[1]) for item in items]
+    context = {
+        "task": task,
+        "ws": ws,
+        "uri": git_uri(ws) if ws else None,
+        "attempts": items,
+        "remaining": max(task.limit - quota.used(ws, task), 0) if ws else None,
+        "closed": task.closes and task.closes < timezone.now(),
+        "next": max(numbers, default=0) + 1,
+    }
     if request.headers.get("HX-Request"):
-        return render(request, "activity.html", {"attempts": items})
-    numbers = [
-        int(tag.rsplit("-", 1)[1]) for tag in items.values_list("tag", flat=True)
-    ]
-    return render(
-        request,
-        "task.html",
-        {
-            "task": task,
-            "compile_command": shlex.join(task.recipe.get("build", [])),
-            "run_command": shlex.join(task.recipe["run"]),
-            "attempts": items,
-            "next": max(numbers, default=0) + 1,
-        },
+        return render(request, "submissions.html", context)
+    context.update(
+        subject=markdown.render(task.instructions),
+        compile_command=shlex.join(task.recipe.get("build", [])),
+        run_command=shlex.join(task.recipe["run"]),
     )
+    if request.user.is_staff:
+        context["students"] = Workspace.objects.order_by("name").only("name")
+    return render(request, "task.html", context)
+
+
+@login_required
+@require_POST
+def reset_quota(request, slug, student):
+    if not request.user.is_superuser:
+        return HttpResponseForbidden()
+    task = get_object_or_404(Task, pk=slug)
+    ws = get_object_or_404(Workspace, name=student)
+    quota.reset(request.user, ws, task)
+    messages.success(
+        request, f"{ws.name} has {task.limit} submissions available for {task.title}."
+    )
+    return redirect(reverse("exercise", args=[slug]) + f"?student={ws.name}")
 
 
 @login_required
@@ -142,7 +176,7 @@ def workspace(request):
         else:
             messages.success(request, "Access updated.")
         return redirect("workspace")
-    url = f"ssh://git@{settings.DOMAIN}:{settings.GIT_PORT}/students/{ws.name}.git"
+    url = git_uri(ws)
     return render(request, "workspace.html", {"ws": ws, "url": url})
 
 

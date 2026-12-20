@@ -1,19 +1,31 @@
-Implement an integer stack. Start empty and process one command per line until EOF. There are at most 1,024 commands. Values fit a signed 32-bit integer.
+## Objective
 
-PUSH x   Put x on top. Print nothing.
-POP      Remove and print the top value.
-PEEK     Print the top value without removing it.
-SIZE     Print the number of stored values.
-CLEAR    Remove everything. Print nothing.
+Implement an integer stack. Start empty and process one command per line until EOF. There are at most **1,024 commands**. Values fit a signed 32-bit integer.
 
-POP and PEEK on an empty stack print EMPTY. Each result must end with one newline. All commands are valid. Do not print prompts.
+## Commands
 
-Example input
+| Command | Behavior |
+| --- | --- |
+| `PUSH x` | Put x on top. Print nothing. |
+| `POP` | Remove and print the top value. |
+| `PEEK` | Print the top value without removing it. |
+| `SIZE` | Print the number of stored values. |
+| `CLEAR` | Remove everything. Print nothing. |
+
+On an empty stack, `POP` and `PEEK` print `EMPTY`. Each result must end with one newline. All commands are valid. Do not print prompts.
+
+### Example input
+
+```text
 PUSH 3
 PUSH 7
 POP
 SIZE
+```
 
-Expected output
+### Expected output
+
+```text
 7
 1
+```

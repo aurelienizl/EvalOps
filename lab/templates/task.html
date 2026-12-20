@@ -1,30 +1,48 @@
 {% extends 'base.html' %}
+{% block title %}{{ task.title }} · EvalOps{% endblock %}
 {% block main %}
-<small>{{ task.section }} / {{ task.language }}</small>
-<h1>{{ task.title }}</h1>
-<div class="grid">
-<section><h2>Instructions</h2><p class="subject">{{ task.instructions }}</p>
-<p>{{ task.recipe.cases|length }} tests · {{ task.limit }} attempts allowed</p>
-{% if task.closes %}Due {{ task.closes }} UTC{% endif %}</section>
-<section><h2>Work directory</h2>
-<p>From the root of your repository, create <code>{{ task.workdir }}/</code> and write your solution in <code>{{ task.recipe.entry }}</code>.</p>
+<a href="/" class="breadcrumb">← COURSES / {{ task.section|upper }}</a>
+<div class="exercise-header">
+<div><div class="view-header"><span class="card-system-tag">EXERCISE SPECIFICATION</span>
+<h1>{{ task.title }}</h1></div>
+<div class="exercise-tags"><span class="tag">{{ task.language }}</span>
+<span class="tag">{{ task.recipe.cases|length }} tests</span>
+{% if task.closes %}<span class="tag {% if closed %}tag-danger{% endif %}">Due {{ task.closes|date:"j M H:i" }} UTC</span>{% endif %}</div></div>
+{% if user.is_staff %}
+<form class="button-row" method="get">
+<select aria-label="Student" name="student"><option value="">All students</option>
+{% for student in students %}<option {% if ws.pk == student.pk %}selected{% endif %} value="{{ student.name }}">{{ student.name }}</option>{% endfor %}
+</select><button class="btn">View</button></form>
+{% endif %}
+</div>
+<div class="exercise-layout">
+<section class="card"><div class="card-tab">README.md // SPECIFICATIONS</div>
+<article class="markdown-body">{{ subject|safe }}
+<h2>Working directory</h2>
+<p>Create <code>{{ task.workdir }}/</code> at the root of your repository. Write your solution in <code>{{ task.recipe.entry }}</code>.</p>
 <pre>mkdir -p {{ task.workdir }}
 cd {{ task.workdir }}</pre>
 <h2>Compile and run</h2>
 <pre class="compile">{% if compile_command %}{{ compile_command }}
 {% endif %}{{ run_command }}</pre>
-<p>Warnings fail the build. Print exactly the requested output, including line endings.</p>
-<h2>Submit from main</h2>
-<pre>git add {{ task.recipe.entry }}
-git commit -m "Solve {{ task.slug }}"
-git push origin main
-git tag eval-{{ task.slug }}-{{ next }}
-git push origin eval-{{ task.slug }}-{{ next }}</pre>
-{% if not user.is_staff %}<details><summary>Reset exercise</summary>
-<p>Remove {{ task.workdir }}/ from remote main in a new commit. Other folders stay unchanged.</p>
-<form action="/restore/" method="post">{% csrf_token %}<button name="slug" value="{{ task.pk }}">Remove exercise files</button></form></details>{% endif %}
+<p>Print exactly the requested output, including line endings.</p>
+</article></section>
+<aside class="exercise-sidebar">
+{% if uri %}
+<section class="card"><div class="card-tab heading">GIT // REPOSITORY<button type="button" class="btn" data-copy="git-uri" aria-label="Copy Git URI">Copy URI</button></div>
+<div class="copy-field"><code id="git-uri">{{ uri }}</code></div>
+{% if not user.is_staff and not ws.fingerprint %}<p class="card-subtitle"><a href="/workspace/">Add your SSH key</a> before cloning.</p>{% endif %}
 </section>
+{% endif %}
+{% include 'submissions.html' %}
+{% if ws and user.is_superuser %}
+<form method="post" action="{% url 'reset-quota' task.pk ws.name %}" data-confirm="Reset {{ ws.name }}’s submission quota for {{ task.title }}? Grades and previous tags will be kept.">{% csrf_token %}
+<button class="btn btn-danger btn-block">Reset quota for {{ ws.name }}</button></form>
+{% elif not user.is_staff %}
+<details class="card"><summary>Reset exercise files</summary>
+<p class="card-subtitle">Remove {{ task.workdir }}/ from remote main. This keeps grades, tags and quota usage.</p>
+<form action="/restore/" method="post">{% csrf_token %}<button class="btn btn-danger" name="slug" value="{{ task.pk }}">Remove exercise files</button></form></details>
+{% endif %}
+</aside>
 </div>
-<h2>Submissions{% if request.GET.student %} · {{ request.GET.student }}{% endif %}</h2>
-{% include "activity.html" %}
 {% endblock %}

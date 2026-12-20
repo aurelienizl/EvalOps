@@ -1,6 +1,7 @@
 title: Stack
 position: 3
 workdir: stack
+submissions: 10
 language: C
 cases:
   - {name: Empty stack, stdin: "POP\nPEEK\nCLEAR\nSIZE\n", stdout: "EMPTY\nEMPTY\n0\n"}

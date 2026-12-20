@@ -1,0 +1,5 @@
+#!/bin/sh
+# Import course content into the running classroom without rebuilding services.
+set -eu
+cd "$(dirname "$0")/.."
+scripts/ctl run --rm -T --no-deps -v "$PWD/courses:/catalog:ro" web python manage.py catalog --path /catalog "$@"

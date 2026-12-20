@@ -17,6 +17,9 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("workspace/", views.workspace, name="workspace"),
     path("restore/", views.restore, name="restore"),
+    path(
+        "quota/<slug:slug>/<slug:student>/reset/", views.reset_quota, name="reset-quota"
+    ),
     path("practice/<slug:slug>/", views.exercise, name="exercise"),
     path("attempts/<int:pk>/", views.report, name="report"),
     path("attempts/<int:pk>/rerun/", views.rerun, name="rerun"),

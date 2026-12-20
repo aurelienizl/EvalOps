@@ -1,0 +1,7 @@
+title: Simple fnmatch
+position: 1
+workdir: simple_fnmatch
+submissions: 10
+difficulty: 3
+entrypoint: main.py
+image: checked

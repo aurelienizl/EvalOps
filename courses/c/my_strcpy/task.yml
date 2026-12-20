@@ -1,0 +1,7 @@
+title: my_strcpy
+position: 4
+workdir: my_strcpy
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

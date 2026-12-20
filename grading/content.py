@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
+SLUG = r"[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*"
 TAG = re.compile(rf"eval-({SLUG})-([1-9][0-9]{{0,8}})")
 MAX_SIZE = 1024**2
 MAX_FILES = 100

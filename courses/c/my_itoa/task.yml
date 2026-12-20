@@ -1,0 +1,7 @@
+title: my_itoa
+position: 2
+workdir: my_itoa
+submissions: 10
+difficulty: 2
+entrypoint: main.py
+image: checked

@@ -1,7 +1,0 @@
-title: Balanced brackets
-position: 3
-workdir: brackets
-submissions: 10
-difficulty: 2
-entrypoint: main.py
-image: python

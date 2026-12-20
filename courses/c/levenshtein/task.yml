@@ -1,0 +1,7 @@
+title: Levenshtein Distance
+position: 3
+workdir: levenshtein
+submissions: 10
+difficulty: 3
+entrypoint: main.py
+image: checked

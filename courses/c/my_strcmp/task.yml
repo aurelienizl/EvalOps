@@ -1,0 +1,7 @@
+title: my_strcmp
+position: 5
+workdir: my_strcmp
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

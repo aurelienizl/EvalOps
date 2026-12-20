@@ -1,0 +1,7 @@
+title: my_strcasecmp
+position: 6
+workdir: my_strcasecmp
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

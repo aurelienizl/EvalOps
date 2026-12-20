@@ -1,7 +1,0 @@
-title: Binary search trees
-position: 4
-workdir: trees
-submissions: 10
-difficulty: 3
-entrypoint: main.py
-image: gcc

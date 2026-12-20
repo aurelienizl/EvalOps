@@ -122,7 +122,7 @@ lab.check("Contents",lab.files["unusual.txt"] == "ok")
         self.assertEqual(assess(recipe, {"unusual.txt": "ok"})[0], 100)
 
     def test_custom_script(self):
-        recipe = materialize(catalog()["rotate"]["recipe"])
+        recipe = materialize(catalog()["bit_rotation"]["recipe"])
         recipe["settings"] = {"expected": 42}
         recipe["suite"] = pack(
             {
@@ -165,7 +165,7 @@ else:
             self.assertEqual(score, 0, rows)
 
     def test_timeout_and_streams(self):
-        recipe = catalog()["rotate"]["recipe"]
+        recipe = catalog()["bit_rotation"]["recipe"]
         recipe["suite"] = pack(
             {
                 "tests/main.py": b"""import evalops as lab

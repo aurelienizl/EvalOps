@@ -13,6 +13,7 @@ _replies = os.fdopen(4, "r", closefd=False)
 _snapshot = json.loads(Path("/suite/input.json").read_text())
 config = _snapshot["config"]
 files = _snapshot["files"]
+injected = _snapshot["injected"]
 rng = random.Random(config.get("seed"))
 settings = config.get("settings", {})
 _program = config.get("run")
@@ -68,7 +69,6 @@ def build(command, *, stdin="", seconds=30, required=True):
 
 
 def gcc(flags=None, *, forbidden=None):
-    injected = _snapshot["injected"]
     options = dict(
         flags=config["flags"] if flags is None else flags,
         forbidden=config.get("forbidden", []) if forbidden is None else forbidden,
@@ -134,6 +134,7 @@ def test(
             for marker in (
                 "ERROR: AddressSanitizer:",
                 "ERROR: LeakSanitizer:",
+                ": runtime error:",
                 "AddressSanitizer:DEADLYSIGNAL",
             )
         ):

@@ -36,20 +36,8 @@ grep -q 'Only Git operations' "$tmp/output"
 repo config user.email alice@example.test
 repo config user.name Alice
 test "$(repo ls-files)" = README.md
-mkdir "$tmp/repo/hello" "$tmp/repo/fibo"
-cat > "$tmp/repo/hello/main.c" <<'C'
-#include <stdio.h>
-int main(void) { puts("Hello, World!"); }
-C
-echo 'int main(void){int unused; return 0;}' > "$tmp/repo/fibo/main.c"
-mkdir "$tmp/repo/rotate"
-cat > "$tmp/repo/rotate/main.py" <<'PYTHON'
-from collections import deque
-k = int(input())
-values = deque(input().split())
-values.rotate(k)
-print(*values)
-PYTHON
+cp -R tests/reference/{bit_rotation,my_atoi,binary_search} "$tmp/repo/"
+echo 'int main(void){int unused; return 0;}' > "$tmp/repo/binary_search/binary_search.c"
 mkdir -p "$tmp/repo/length/include" "$tmp/repo/length/src"
 echo '#error must be replaced' > "$tmp/repo/length/include/length.h"
 cat > "$tmp/repo/length/src/length.c" <<'C'
@@ -62,16 +50,16 @@ size_t my_length(const char *text)
     return i;
 }
 C
-repo add hello fibo rotate length
+repo add bit_rotation binary_search my_atoi length
 repo commit -m solutions
-repo tag eval-hello-1
-deny repo push origin eval-hello-1
+repo tag eval-bit_rotation-1
+deny repo push origin eval-bit_rotation-1
 repo push origin main
-repo tag -a eval-fibo-1 -m first
-repo tag eval-rotate-1
+repo tag -a eval-binary_search-1 -m first
+repo tag eval-my_atoi-1
 repo tag eval-length-1
-repo push origin eval-hello-1 eval-fibo-1 eval-rotate-1 eval-length-1
-deny repo push origin :refs/tags/eval-hello-1
+repo push origin eval-bit_rotation-1 eval-binary_search-1 eval-my_atoi-1 eval-length-1
+deny repo push origin :refs/tags/eval-bit_rotation-1
 deny repo push origin +HEAD~1:main
 deny repo push origin HEAD:refs/tags/eval-unknown-1
 web shell -c '
@@ -82,15 +70,15 @@ for _ in range(60):
     marks=dict(Run.objects.filter(status="done").values_list("attempt__tag","score"))
     if len(marks)==4: break
     time.sleep(1)
-assert marks=={"eval-fibo-1":0,"eval-hello-1":100,"eval-rotate-1":100,"eval-length-1":100},marks
+assert marks=={"eval-binary_search-1":0,"eval-bit_rotation-1":100,"eval-my_atoi-1":100,"eval-length-1":100},marks
 assert Run.objects.count()==4
 assert len(Run.objects.get(attempt__tag="eval-length-1").checks)==2
-assert [c["verdict"] for c in Run.objects.get(score=0).checks]==["Build failed"]
-write_tree(Workspace.objects.get(name="alice"),Task.objects.get(slug="fibo"))
+assert [c["label"] for c in Run.objects.get(score=0).checks]==["Compilation"]
+write_tree(Workspace.objects.get(name="alice"),Task.objects.get(slug="binary_search"))
 '
 repo pull --ff-only
-test ! -e "$tmp/repo/fibo"
-repo diff --exit-code eval-hello-1 -- hello
+test ! -e "$tmp/repo/binary_search"
+repo diff --exit-code eval-bit_rotation-1 -- bit_rotation
 web reconcile
 ssh "${options[@]}" -p "$GIT_PORT" -MNf -S "$tmp/session" git@127.0.0.1
 GIT_SSH_COMMAND="$GIT_SSH_COMMAND -S $tmp/session" repo fetch origin

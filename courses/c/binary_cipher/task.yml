@@ -1,0 +1,7 @@
+title: Binary Cipher
+position: 5
+workdir: binary_cipher
+submissions: 10
+difficulty: 2
+entrypoint: main.py
+image: checked

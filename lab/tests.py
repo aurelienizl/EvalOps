@@ -25,7 +25,7 @@ class Classroom(TestCase):
     def setUpTestData(cls):
         for slug, fields in catalog().items():
             Task.objects.create(slug=slug, **fields)
-        cls.task = Task.objects.get(pk="fibo")
+        cls.task = Task.objects.get(pk="bit_rotation")
         cls.alice = User.objects.create_user("alice")
         cls.bob = User.objects.create_user("bob")
         cls.teacher = User.objects.create_user("teacher", is_staff=True)
@@ -58,55 +58,57 @@ class Classroom(TestCase):
             if task.language == "C":
                 self.assertContains(
                     page,
-                    "-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address",
+                    "-std=c99 -pedantic -Werror -Wall -Wextra -Wvla",
                 )
             else:
                 self.assertContains(page, "main.py")
                 self.assertNotContains(page, "Compiler flags")
 
     def test_courses(self):
+        Task.objects.filter(pk="my_atoi").update(course="Other")
         self.submit()
         for user in (self.alice, self.teacher):
             self.client.force_login(user)
-            page = self.client.get("/?course=Python")
+            page = self.client.get("/?course=Other")
             self.assertContains(
                 page, '<a class="nav-link" href="/?course=C">C</a>', html=True
             )
             self.assertContains(
                 page,
-                '<a class="nav-link" href="/?course=Python" aria-current="true">Python</a>',
+                '<a class="nav-link" href="/?course=Other" aria-current="true">Other</a>',
                 html=True,
             )
             self.assertEqual(
                 [t.pk for t in page.context["tasks"]],
-                ["rotate", "words", "brackets", "intervals"],
+                ["my_atoi"],
             )
-            self.assertNotContains(page, "/practice/fibo/")
-            self.assertNotContains(page, "eval-fibo-1")
-            self.assertContains(self.client.get("/"), "/practice/rotate/")
+            self.assertNotContains(page, "/practice/bit_rotation/")
+            self.assertNotContains(page, "eval-bit_rotation-1")
+            self.assertContains(self.client.get("/"), "/practice/my_atoi/")
             self.assertContains(
-                self.client.get("/?course=C", HTTP_HX_REQUEST="true"), "eval-fibo-1"
+                self.client.get("/?course=C", HTTP_HX_REQUEST="true"),
+                "eval-bit_rotation-1",
             )
             self.assertNotContains(
-                self.client.get("/?course=Python", HTTP_HX_REQUEST="true"),
-                "eval-fibo-1",
+                self.client.get("/?course=Other", HTTP_HX_REQUEST="true"),
+                "eval-bit_rotation-1",
             )
-            self.client.get("/practice/fibo/")
-            self.assertNotContains(self.client.get("/"), "/practice/rotate/")
-        csv = self.client.get("/?course=Python&export=1")
-        self.assertContains(csv, "Student,rotate,words,brackets,intervals")
-        self.assertNotContains(csv, "fibo")
-        Task.objects.filter(language="Python").update(published=False)
+            self.client.get("/practice/bit_rotation/")
+            self.assertNotContains(self.client.get("/"), "/practice/my_atoi/")
+        csv = self.client.get("/?course=Other&export=1")
+        self.assertContains(csv, "Student,my_atoi")
+        self.assertNotContains(csv, "bit_rotation")
+        Task.objects.filter(course="Other").update(published=False)
         self.assertEqual(self.client.get("/").context["courses"], ["C"])
-        self.assertEqual(self.client.get("/?course=Python").context["course"], "C")
+        self.assertEqual(self.client.get("/?course=Other").context["course"], "C")
 
     def test_course_is_independent_of_language(self):
         Task.objects.filter(pk="stack").update(course="Data structures")
         self.client.force_login(self.alice)
         page = self.client.get("/?course=Data+structures")
         self.assertContains(page, "/practice/stack/")
-        self.assertNotContains(page, "/practice/fibo/")
-        self.assertContains(page, "LEVEL 2")
+        self.assertNotContains(page, "/practice/bit_rotation/")
+        self.assertContains(page, "LEVEL 3")
         self.assertContains(self.client.get("/practice/stack/"), "Data%20structures")
 
     def test_admission_leaves_layout_to_entrypoint(self):
@@ -124,7 +126,7 @@ class Classroom(TestCase):
         self.assertEqual(self.submit(2).sources, self.original)
 
     def submit(self, n=1):
-        tag = f"eval-fibo-{n}"
+        tag = f"eval-bit_rotation-{n}"
         repos.git(self.ws, "tag", tag)
         repos.ingest(self.ws, tag)
         return Attempt.objects.get(tag=tag)
@@ -133,13 +135,13 @@ class Classroom(TestCase):
         self.submit()
         repos.write_tree(self.ws, self.task, {"main.c": "/* changed */"})
         list(repos.reconcile(self.ws))
-        repos.ingest(self.ws, "eval-fibo-1")
+        repos.ingest(self.ws, "eval-bit_rotation-1")
         self.assertEqual(Run.objects.count(), 1)
         self.assertEqual(Attempt.objects.get().sources, self.original)
         self.assertEqual(self.submit(2).sources, {"main.c": "/* changed */"})
 
     def test_recovery_uses_git_receipt_time(self):
-        repos.git(self.ws, "tag", "eval-fibo-2")
+        repos.git(self.ws, "tag", "eval-bit_rotation-2")
         self.task.closes = now()
         self.task.save()
         with patch(
@@ -153,16 +155,16 @@ class Classroom(TestCase):
         self.assertTrue(self.submit(3).error)
 
     def test_reset_and_publish(self):
-        other = Task.objects.get(pk="hello")
+        other = Task.objects.get(pk="binary_search")
         repos.write_tree(self.ws, other, {"work.txt": "preserved"})
         repos.write_tree(self.ws, self.task, {"main.c": "scratch"})
         repos.provision(self.ws)
         self.assertEqual(self.submit().sources, {"main.c": "scratch"})
         repos.write_tree(self.ws, self.task)
         self.assertTrue(self.submit(2).error)
-        self.assertFalse(repos.git(self.ws, "ls-tree", "main", "--", "fibo"))
+        self.assertFalse(repos.git(self.ws, "ls-tree", "main", "--", "bit_rotation"))
         self.assertEqual(
-            repos.git(self.ws, "show", "main:hello/work.txt"), b"preserved"
+            repos.git(self.ws, "show", "main:binary_search/work.txt"), b"preserved"
         )
         repos.write_tree(self.ws)
         self.assertEqual(
@@ -175,7 +177,7 @@ class Classroom(TestCase):
         )
         self.task.save()
         self.client.force_login(self.alice)
-        page = self.client.get("/practice/fibo/?student=bob")
+        page = self.client.get("/practice/bit_rotation/?student=bob")
         self.assertContains(page, "<h2>Example</h2>")
         self.assertContains(page, "<strong>Bold</strong>")
         self.assertNotContains(page, "<script>alert")
@@ -184,9 +186,9 @@ class Classroom(TestCase):
         self.assertNotContains(page, "Reset quota")
         self.assertEqual(page.context["remaining"], self.task.limit)
         self.submit()
-        partial = self.client.get("/practice/fibo/", HTTP_HX_REQUEST="true")
-        self.assertContains(partial, "eval-fibo-1")
-        self.assertContains(partial, "eval-fibo-*")
+        partial = self.client.get("/practice/bit_rotation/", HTTP_HX_REQUEST="true")
+        self.assertContains(partial, "eval-bit_rotation-1")
+        self.assertContains(partial, "eval-bit_rotation-*")
         self.assertEqual(partial.context["remaining"], self.task.limit - 1)
 
     def test_admin_only_quota_reset(self):
@@ -195,19 +197,22 @@ class Classroom(TestCase):
         first = self.submit()
         first.runs.update(status="done", score=100)
         self.assertTrue(self.submit(2).error)
-        url = "/quota/fibo/alice/reset/"
+        url = "/quota/bit_rotation/alice/reset/"
         for user in (self.alice, self.bob, self.teacher):
             self.client.force_login(user)
             self.assertEqual(self.client.post(url).status_code, 403)
         self.assertEqual(QuotaReset.objects.count(), 0)
         self.client.force_login(self.alice)
         self.client.post("/restore/", {"attempt": first.pk})
-        self.assertContains(self.client.get("/practice/fibo/"), "Quota exhausted")
+        self.assertContains(
+            self.client.get("/practice/bit_rotation/"), "Quota exhausted"
+        )
         admin = User.objects.create_user("admin", is_staff=True, is_superuser=True)
         self.client.force_login(admin)
         self.assertEqual(self.client.get(url).status_code, 405)
         self.assertContains(
-            self.client.get("/practice/fibo/?student=alice"), "Reset quota for alice"
+            self.client.get("/practice/bit_rotation/?student=alice"),
+            "Reset quota for alice",
         )
         page = self.client.post(url, follow=True)
         self.assertEqual(page.context["remaining"], 1)
@@ -225,11 +230,11 @@ class Classroom(TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            folder = root / "New" / "fibo"
+            folder = root / "New" / "bit_rotation"
             copytree("courses/c", folder.parent)
             (folder / "README.md").write_text("## A subject")
             task_yml = folder / "task.yml"
-            raw = Path("courses/c/fibo/task.yml").read_text()
+            raw = Path("courses/c/bit_rotation/task.yml").read_text()
             task_yml.write_text(raw.replace("submissions: 10", "submissions: 3"))
             call_command("catalog", path=tmp)
             self.task.refresh_from_db()
@@ -245,21 +250,24 @@ class Classroom(TestCase):
         from django.core.management import call_command
 
         call_command("catalog")
-        task = Task.objects.get(pk="hello")
+        task = Task.objects.get(pk="binary_search")
         doc = task.documents.get()
-        url = f"/practice/hello/documents/{doc.pk}/"
+        url = f"/practice/binary_search/documents/{doc.pk}/"
         self.assertEqual(self.client.get(url).status_code, 302)
         self.client.force_login(self.alice)
-        page = self.client.get("/practice/hello/")
+        page = self.client.get("/practice/binary_search/")
         self.assertContains(page, url)
         self.assertNotContains(page, "tests/main.py")
         response = self.client.get(url)
         self.assertIn("attachment", response["Content-Disposition"])
         self.assertEqual(
             b"".join(response.streaming_content),
-            Path("courses/c/hello/documents/main.c").read_bytes(),
+            Path("courses/c/binary_search/documents/.clang-format").read_bytes(),
         )
-        self.assertEqual(self.client.get(url.replace("hello", "fibo")).status_code, 404)
+        self.assertEqual(
+            self.client.get(url.replace("binary_search", "bit_rotation")).status_code,
+            404,
+        )
         task.published = False
         task.save()
         self.assertEqual(self.client.get(url).status_code, 404)
@@ -284,7 +292,7 @@ class Classroom(TestCase):
         self.client.force_login(self.alice)
         self.assertNotContains(self.client.get(url), "12200160415121876738")
         self.assertNotContains(
-            self.client.get("/practice/fibo/"), "12200160415121876738"
+            self.client.get("/practice/bit_rotation/"), "12200160415121876738"
         )
         self.assertEqual(
             self.client.get("/?export=1")["Content-Type"], "text/html; charset=utf-8"
@@ -344,7 +352,7 @@ class Classroom(TestCase):
         for hidden in ["secret", "private line", "sensitive"]:
             self.assertNotContains(page, hidden)
         self.assertTrue(item.recipe["seed"])
-        self.assertIn("tests/generated.py", item.recipe["suite"])
+        self.assertIn("tests/driver.c", item.recipe["suite"])
         self.assertNotEqual(item.recipe["seed"], self.submit(2).recipe["seed"])
 
 
@@ -353,8 +361,8 @@ class Classroom(TestCase):
 )
 class Burst(TransactionTestCase):
     def test_thirty(self):
-        task = Task.objects.create(slug="hello", **catalog()["hello"])
-        body = '#include <stdio.h>\nint main(void){ puts("Hello, World!"); }'
+        task = Task.objects.create(slug="bit_rotation", **catalog()["bit_rotation"])
+        body = "unsigned char rol(unsigned char value, unsigned char roll)\n{\n    unsigned n = roll % 8;\n    return (value << n) | (value >> (8 - n));\n}\n"
         for i in range(30):
             name = f"user{i}"
             ws = Workspace.objects.create(
@@ -363,10 +371,10 @@ class Burst(TransactionTestCase):
             item = Attempt.objects.create(
                 task=task,
                 workspace=ws,
-                tag="eval-hello-1",
+                tag="eval-bit_rotation-1",
                 revision="a" * 40,
                 recipe=task.recipe,
-                sources={"main.c": body},
+                sources={"rol.c": body},
             )
             Run.objects.create(attempt=item)
 

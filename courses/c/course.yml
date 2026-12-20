@@ -1,5 +1,5 @@
 title: C
 language: C
 defaults:
-  seconds: 2
-  memory: 256
+  seconds: 3
+  memory: 512

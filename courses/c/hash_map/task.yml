@@ -1,0 +1,7 @@
+title: Hash Map
+position: 5
+workdir: hash_map
+submissions: 10
+difficulty: 4
+entrypoint: main.py
+image: checked

@@ -1,0 +1,7 @@
+title: my_memcmp
+position: 7
+workdir: my_memcmp
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

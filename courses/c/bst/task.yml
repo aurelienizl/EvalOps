@@ -1,0 +1,7 @@
+title: BST
+position: 1
+workdir: bst
+submissions: 10
+difficulty: 5
+entrypoint: main.py
+image: checked

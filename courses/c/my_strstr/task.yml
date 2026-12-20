@@ -1,0 +1,7 @@
+title: my_strstr
+position: 4
+workdir: my_strstr
+submissions: 10
+difficulty: 2
+entrypoint: main.py
+image: checked

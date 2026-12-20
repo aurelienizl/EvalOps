@@ -1,0 +1,40 @@
+from standard import cases, prepare
+
+prepare(
+    ["Makefile"],
+    functions=["calloc", "free", "malloc", "printf", "putchar", "puts"],
+    library="dlist",
+    flexible=True,
+    symbols=[
+        "dlist_init",
+        "dlist_push_front",
+        "dlist_print",
+        "dlist_push_back",
+        "dlist_size",
+        "dlist_get",
+        "dlist_insert_at",
+        "dlist_find",
+        "dlist_remove_at",
+        "dlist_clear",
+        "dlist_map_square",
+        "dlist_reverse",
+        "dlist_split_at",
+        "dlist_concat",
+    ],
+)
+cases(
+    "Initialization",
+    "Front and back",
+    "Invalid arguments",
+    ("Display", "3\n1\n4\n1\n5\n"),
+    "Index and search",
+    "Insertion",
+    "Removal",
+    "Clear and reuse",
+    "Squares",
+    "Reverse",
+    "Splitting",
+    "Concatenation",
+    "Allocation failure",
+    "Mixed operations",
+)

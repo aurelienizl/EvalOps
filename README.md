@@ -1,7 +1,7 @@
 # EvalOps · Native Git edition
 
 Each student works in one private repository. A push to main saves work.
-A new tag such as `eval-fibo-1` submits just the `fibo/` directory. The SSH
+A new tag such as `eval-binary_search-1` submits just the `binary_search/` directory. The SSH
 terminal reports admission, and the dashboard shows grades and feedback.
 
 ## Local setup
@@ -36,10 +36,10 @@ with random passwords. Sign in with each to see both experiences.
    key local. Each key can belong to only one student.
 2. Copy the Git URI from your profile. Verify the host fingerprint with
    your teacher, especially if a previous installation used the same port.
-3. Choose a course in the top bar. C and Python share one repository.
+3. Choose a course in the top bar. All courses share one repository.
    A fresh checkout contains only README.md. Each exercise lists its folder,
    required files, compiler settings when applicable and tag pattern.
-   For example, Hello World expects `eval-hello-*` on a commit from main.
+   For example, Bit Rotation expects `eval-bit_rotation-*` on a commit from main.
 4. Follow the report path in the terminal or open **Recent submissions**.
    Use a new positive number for each attempt. The server counts attempts
    independently. An accepted Git tag stays permanent even if grading admission
@@ -176,7 +176,7 @@ scripts/ctl run --rm --no-deps -T -e LAB_BURST=yes worker python manage.py test 
 The smoke test creates a separate random Compose project on loopback ports
 18089 and 13222. It installs the sample course from a tarball and uses real keys, two students, Git pushes, PostgreSQL and
 Docker, then removes only its own volumes. The optional burst test runs 30
-two-case C submissions through two worker threads in a test database. It
+four-case C submissions through two worker threads in a test database. It
 measures the grading stage alone. Run these on an idle development host.
 
 For fast local development, install requirements.txt in a Python 3.13

@@ -1,0 +1,7 @@
+title: rotX
+position: 4
+workdir: rotx
+submissions: 10
+difficulty: 3
+entrypoint: main.py
+image: checked

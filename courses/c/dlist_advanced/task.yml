@@ -1,0 +1,7 @@
+title: Dlist Advanced
+position: 3
+workdir: dlist_advanced
+submissions: 10
+difficulty: 5
+entrypoint: main.py
+image: checked

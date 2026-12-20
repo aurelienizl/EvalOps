@@ -138,7 +138,7 @@ settings:
 The first seven fields are required. Difficulty ranges from 1 to 5. Position
 orders exercises within a level. The exercise folder and workdir must each
 be unique across the classroom because students share a single repository
-across courses. Use lowercase letters, digits and internal hyphens beginning
+across courses. Use lowercase letters, digits and internal hyphens or underscores beginning
 with a letter, up to 50 characters. Override `language` if needed.
 
 The entrypoint is a path relative to the exercise's `tests/` directory.
@@ -213,30 +213,49 @@ both `result.failure` and `result.code`.
 
 ## Shared C checks
 
-The [C helper](c/shared/standard.py) contains the course's compilation flags.
-[Hello World](c/hello/tests/main.py) calls it and defines two tests. The
-[functions example](../examples/functions/length/tests/main.py) sets its own
-multi-file layout and coding rules.
+The [C pipeline](c/shared/standard.py) runs inside the checked course image.
+Use [Bit Rotation](c/bit_rotation/tests/main.py) as a small example and
+[Heap](c/heap/tests/main.py) for a library. A function exercise can use
+the following entrypoint.
 
 ```python
-import evalops as lab
-from standard import prepare
+from standard import cases, prepare
 
-prepare(
-    ["include/length.h", "src/length.c"],
-    forbidden=["strlen", "strnlen"],
-    rules=dict(max_line_length=100, no_tabs=True),
-)
-lab.test("Empty string", args=[""], stdout="0\n")
+prepare(["rol.c"])
+cases("Zero rolls", "Wraparound", "Whole bytes", "All byte pairs")
 ```
 
-The GCC helper compiles each merged C source once with the supplied flags
-and `-I.` before linking `answer`. To test a function, provide a driver in
-`workspace/main.c`. For complete programs let students supply their own main.
-The helper uses `nm -u` on student objects and exempts injected teacher units.
-It checks ordinary external references and cannot detect every indirect call.
-The supplied course disables GCC builtins and enables AddressSanitizer.
-Teachers can replace this helper with their own build and check sequence.
+- List the required student paths in `prepare`. The workspace overlay
+  replaces submitted copies of supplied headers or other dependencies.
+  For wildcard libraries, `flexible=True` accepts a Makefile, C sources
+  and headers. Specify the library name and the required exported symbols.
+- Set `functions` to the allowed external symbols and `headers` to any
+  additional permitted system headers. The [build script](c/shared/compile_suite.py)
+  adds declaration headers for authorized functions. Its include checks
+  and object symbol checks cover ordinary references. They cannot establish
+  which algorithm a student used or detect every indirect call.
+- For student-written headers, set `prototypes` to the include lines and
+  expected declarations. Give the private driver its own trusted declarations.
+  For supplied headers, put identical files in `workspace` and `documents`.
+- Put the teacher main in `tests/driver.c`. Each label in `cases` runs
+  the driver in a separate process with its zero-based index and a numeric
+  seed. A pair such as `("Display", "1\\n")` checks exact stdout. For a
+  standalone executable omit the driver and call `lab.test` as in
+  [rotX](c/rotx/tests/main.py).
+- GCC builds the submitted sources with strict C99 warnings and the
+  address and undefined behavior sanitizers. The sandbox enables leak
+  detection. For a library, a second build in a temporary copy exercises
+  the student's Makefile. The graded binary uses the controlled GCC build.
+- The course uses Clang 14. Keep each downloadable `.clang-format`
+  identical to [the shared configuration](c/shared/clang-format).
+  Clang's syntax tree supplements clang-tidy for checks such as the
+  60-line body and 10-definition limits. Review readability and algorithm
+  choices manually.
+
+Keep reference solutions outside the course archive and any public repository.
+For the bundled course, run `python -m grading courses bit_rotation tests/reference/bit_rotation`
+to try one submission. Run `python -m unittest discover -s tests -v` to test
+all reference solutions and deliberately broken variants.
 
 ## Shell entrypoint
 

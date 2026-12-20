@@ -1,0 +1,7 @@
+title: Bit Rotation
+position: 2
+workdir: bit_rotation
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

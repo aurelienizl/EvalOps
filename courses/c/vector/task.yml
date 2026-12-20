@@ -1,0 +1,7 @@
+title: Vector
+position: 2
+workdir: vector
+submissions: 10
+difficulty: 4
+entrypoint: main.py
+image: checked

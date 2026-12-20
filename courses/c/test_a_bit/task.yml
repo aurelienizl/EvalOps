@@ -1,0 +1,7 @@
+title: Test a Bit
+position: 1
+workdir: test_a_bit
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

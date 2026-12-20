@@ -1,7 +1,0 @@
-title: Rotate a list
-position: 1
-workdir: rotate
-submissions: 10
-difficulty: 1
-entrypoint: main.py
-image: python

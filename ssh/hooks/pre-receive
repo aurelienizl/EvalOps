@@ -28,7 +28,7 @@ for old, new, ref in updates:
         continue
     tag = TAG.fullmatch(ref.removeprefix("refs/tags/"))
     if not ref.startswith("refs/tags/") or not tag or len(ref) > 80:
-        sys.exit("Push main or use a tag such as eval-fibo-1.")
+        sys.exit("Push main or use a tag such as eval-binary_search-1.")
     if int(old, 16) or not int(new, 16):
         sys.exit("Submission tags are permanent. Use a new number.")
     tasks.add(tag[1])

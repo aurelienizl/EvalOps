@@ -1,7 +1,0 @@
-title: Word frequencies
-position: 2
-workdir: words
-submissions: 10
-difficulty: 1
-entrypoint: main.py
-image: python

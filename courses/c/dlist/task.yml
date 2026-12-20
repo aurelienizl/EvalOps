@@ -1,0 +1,7 @@
+title: Dlist
+position: 2
+workdir: dlist
+submissions: 10
+difficulty: 5
+entrypoint: main.py
+image: checked

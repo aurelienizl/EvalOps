@@ -1,0 +1,7 @@
+title: Heap Sort
+position: 5
+workdir: heap_sort
+submissions: 10
+difficulty: 3
+entrypoint: main.py
+image: checked

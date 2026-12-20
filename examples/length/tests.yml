@@ -1,0 +1,4 @@
+- {name: Empty string, args: [""], stdout: "0\n"}
+- {name: Spaces, args: ["a b c"], stdout: "5\n", seconds: 1}
+- {name: Punctuation, args: ["Hello!"], stdout: "6\n", private: true}
+- {name: Diagnostic stream, args: ["abcd", "diagnostic"], stdout: "", stderr: "4\n", exit: 2}

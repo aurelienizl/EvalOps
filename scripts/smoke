@@ -11,6 +11,7 @@ cleanup() {
   rm -rf "$tmp"
 }
 trap cleanup EXIT
+unset COURSES_DIR
 scripts/start
 web() { scripts/ctl exec -T web python manage.py "$@"; }
 web test lab.tests.Classroom
@@ -65,7 +66,7 @@ for _ in range(60):
     time.sleep(1)
 assert marks=={"eval-fibo-1":0,"eval-hello-1":100,"eval-rotate-1":100},marks
 assert Run.objects.count()==3
-assert all(c["verdict"]=="Build or program error" for c in Run.objects.get(score=0).checks)
+assert [c["verdict"] for c in Run.objects.get(score=0).checks]==["Build failed"]
 write_tree(Workspace.objects.get(name="alice"),Task.objects.get(slug="fibo"))
 '
 repo pull --ff-only

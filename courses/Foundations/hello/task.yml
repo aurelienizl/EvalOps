@@ -1,8 +1,0 @@
-title: Hello World
-position: 1
-workdir: hello
-submissions: 10
-language: C
-cases:
-  - {name: Exact greeting, stdout: "Hello, World!\n"}
-  - {name: Independent of input, stdin: "visitor\n", stdout: "Hello, World!\n"}

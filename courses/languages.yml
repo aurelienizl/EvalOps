@@ -1,13 +1,12 @@
 C:
-  entry: main.c
   image: gcc:14-bookworm
-  build: [gcc, -std=c99, -Wall, -Wextra, -Werror, -pedantic, main.c, -o, answer]
+  compiler: gcc
+  flags: [-std=c99, -Wall, -Wextra, -Werror, -pedantic, -fsanitize=address, -fno-omit-frame-pointer, -fno-builtin, -no-pie]
   run: [./answer]
-  seconds: 6
-  memory: 192
+  seconds: 2
+  memory: 256
 Python:
-  entry: main.py
   image: python:3.13-slim
   run: [python, -B, main.py]
-  seconds: 4
+  seconds: 2
   memory: 128

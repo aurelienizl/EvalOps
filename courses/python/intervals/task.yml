@@ -1,0 +1,6 @@
+title: Merge intervals
+position: 4
+workdir: intervals
+submissions: 10
+difficulty: 3
+files: [main.py]

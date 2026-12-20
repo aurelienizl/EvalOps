@@ -1,7 +1,7 @@
 # My programming workspace
 
 Choose a course in EvalOps. Each exercise lists its working directory, required
-source file and submission tag pattern. Keep source files on main and compiled
+files and submission tag pattern. Keep source files on main and compiled
 binaries outside the repository.
 
 Submission tag pattern for Hello World — `eval-hello-*`

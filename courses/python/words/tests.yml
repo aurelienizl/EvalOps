@@ -1,0 +1,7 @@
+- {name: Mixed case, stdin: "Red, blue! RED.\n", stdout: "red 2\nblue 1\n"}
+- {name: Ties, stdin: "zoo bat ant\n", stdout: "ant 1\nbat 1\nzoo 1\n"}
+- {name: Across lines, stdin: "A b\nb c\nA a\n", stdout: "a 3\nb 2\nc 1\n"}
+- {name: Separators, stdin: "can't_a4B\n", stdout: "a 1\nb 1\ncan 1\nt 1\n"}
+- {name: No words, stdin: "234 ??\n", stdout: ""}
+- {name: Empty input, stdin: "", stdout: ""}
+- {name: Mixed data, generate: words}

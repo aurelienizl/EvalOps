@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+import yaml
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from lab.content import catalog
+from grading.content import catalog
 from lab.models import Task
 
 
@@ -16,7 +17,10 @@ class Command(BaseCommand):
         parser.add_argument("--images", action="store_true")
 
     def handle(self, **opts):
-        tasks = catalog(Path(opts["path"]))
+        try:
+            tasks = catalog(Path(opts["path"]))
+        except (ValueError, KeyError, TypeError, OSError, yaml.YAMLError) as exc:
+            raise CommandError(str(exc)) from exc
         if opts["images"]:
             for image in sorted({v["recipe"]["image"] for v in tasks.values()}):
                 print(image)

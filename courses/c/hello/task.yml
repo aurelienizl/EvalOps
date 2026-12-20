@@ -1,0 +1,6 @@
+title: Hello World
+position: 1
+workdir: hello
+submissions: 10
+difficulty: 1
+files: [main.c]

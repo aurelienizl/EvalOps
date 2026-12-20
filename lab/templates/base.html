@@ -14,8 +14,8 @@
 {% if user.is_authenticated %}
 {% if courses %}
 <nav class="course-menu" aria-label="Courses">
-{% for language in courses %}
-<a class="nav-link" href="/?course={{ language|urlencode }}"{% if language == course %} aria-current="true"{% endif %}>{{ language }}</a>
+{% for title in courses %}
+<a class="nav-link" href="/?course={{ title|urlencode }}"{% if title == course %} aria-current="true"{% endif %}>{{ title }}</a>
 {% endfor %}
 </nav>
 {% endif %}

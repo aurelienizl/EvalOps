@@ -38,7 +38,7 @@ with random passwords. Sign in with each to see both experiences.
    your teacher, especially if a previous installation used the same port.
 3. Choose a course in the top bar. C and Python share one repository.
    A fresh checkout contains only README.md. Each exercise lists its folder,
-   entry file, compiler settings when applicable and tag pattern.
+   required files, compiler settings when applicable and tag pattern.
    For example, Hello World expects `eval-hello-*` on a commit from main.
 4. Follow the report path in the terminal or open **Recent submissions**.
    Use a new positive number for each attempt. The server counts attempts
@@ -81,7 +81,10 @@ the same published catalog. To suspend a student, deactivate their user in
 and each Git command. Already running transfers can finish.
 
 [Authoring exercises and multi-file projects](courses/README.md) explains
-shared profiles, test weights, hidden feedback and reference validation.
+how to publish a course from a separate directory, test reference solutions
+and inject a driver for non-executable assignments. The standalone
+[grading package](grading/) needs Python and PyYAML for validation and
+Docker for execution. It has no dependency on Django, Git or PostgreSQL.
 
 ## Design
 
@@ -131,10 +134,11 @@ port and ports 80/443 to students. Restrict administrative SSH separately.
 Keep PostgreSQL and the internal web listener private.
 
 **Treat the supplied single-host deployment as a classroom pilot.** Worker
-access to the Docker socket is equivalent to host administration. Each test
-runs as a non-root user without a network, credentials, capabilities or host
+access to the Docker socket is equivalent to host administration. Each submission
+runs in one disposable container as non-root users without a network, credentials, capabilities or host
 mounts, with a read-only root filesystem, bounded temporary storage, a time
-limit and CPU, memory, process and output limits. Containers share the host
+limit and CPU, memory, process and output limits. Each case has a distinct runtime UID and shares the submission container,
+including its temporary space and process namespace. Containers share the host
 kernel. Use an isolated grading host or stronger sandbox before accepting
 hostile code. Give remote workers authenticated private database access.
 Keep toolchain images and teaching profiles under trusted control.
@@ -150,6 +154,7 @@ configuration, courses and Caddy certificates. Test restores independently.
 ## Tests
 
 ```sh
+python -m unittest discover -s tests
 scripts/ctl exec -T web python manage.py test lab.tests.Classroom
 scripts/smoke
 scripts/ctl run --rm --no-deps -T -e LAB_BURST=yes worker python manage.py test lab.tests.Burst

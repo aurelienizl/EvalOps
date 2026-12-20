@@ -9,8 +9,9 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from grading.content import MAX_SIZE, TAG, InvalidSource, materialize, sources
+
 from . import quota
-from .content import MAX_SIZE, TAG, InvalidSource, materialize, sources
 from .models import Attempt, Run, Task, Workspace
 
 
@@ -134,9 +135,6 @@ def ingest(workspace, tag):
         try:
             git(workspace, "merge-base", "--is-ancestor", sha, "refs/heads/main")
             snapshot = sources(blobs(workspace, sha, task.workdir))
-            entry = task.recipe["entry"]
-            if entry not in snapshot:
-                raise InvalidSource(f"Expected {task.workdir}/{entry}.")
         except InvalidSource as exc:
             reason = str(exc)
     with transaction.atomic():

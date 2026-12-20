@@ -12,9 +12,9 @@
 <p class="text-muted">{{ student.solved|default:0 }} of {{ tasks|length }} solved</p>
 <progress aria-label="Exercises solved" max="{{ tasks|length|default:1 }}" value="{{ student.solved|default:0 }}"></progress></div>
 {% if not student.fingerprint %}<p class="alert">Before you start, <a href="/workspace/">add your SSH key and clone your repository →</a></p>{% endif %}
-{% regroup student.cells by 0.section as sections %}
+{% regroup student.cells by 0.difficulty as sections %}
 {% for group in sections %}
-<section class="difficulty-section"><h2 class="difficulty-title">{{ group.grouper|upper }} <span>{{ group.list|length }} EXERCISES</span></h2>
+<section class="difficulty-section"><h2 class="difficulty-title">LEVEL {{ group.grouper }} <span>{{ group.list|length }} EXERCISES</span></h2>
 <div class="exercises-grid">
 {% for task,score in group.list %}
 <a class="exercise-tile {% if score == 100 %}completed{% endif %}" href="/practice/{{ task.pk }}/">

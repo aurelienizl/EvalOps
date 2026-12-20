@@ -2,4 +2,6 @@
 # Import course content into the running classroom without rebuilding services.
 set -eu
 cd "$(dirname "$0")/.."
-scripts/ctl run --rm -T --no-deps -v "$PWD/courses:/catalog:ro" web python manage.py catalog --path /catalog "$@"
+catalog=$(realpath "${COURSES_DIR:-courses}")
+test -f "$catalog/languages.yml" || { echo "Missing $catalog/languages.yml" >&2; exit 1; }
+scripts/ctl run --rm -T --no-deps -v "$catalog:/catalog:ro" web python manage.py catalog --path /catalog "$@"

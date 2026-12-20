@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, "/app")
-from lab.content import TAG
+from grading.content import TAG
 
 updates = [line.split() for line in sys.stdin]
 if len(updates) > 21:

@@ -4,7 +4,8 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils.timezone import now
 
-from .grader import assess
+from grading.grader import assess
+
 from .models import Run
 
 logger = logging.getLogger(__name__)

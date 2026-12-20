@@ -67,11 +67,11 @@ def home(request):
         and request.session.get("course") != course
     ):
         request.session["course"] = course
-    latest = history(request).filter(task__published=True, task__language=course)[:30]
+    latest = history(request).filter(task__published=True, task__course=course)[:30]
     if request.headers.get("HX-Request"):
         return render(request, "activity.html", {"attempts": latest})
     tasks = list(
-        Task.objects.filter(published=True, language=course).defer(
+        Task.objects.filter(published=True, course=course).defer(
             "instructions", "recipe"
         )
     )
@@ -119,15 +119,15 @@ def exercise(request, slug):
         "attempts": items,
         "remaining": max(task.limit - quota.used(ws, task), 0) if ws else None,
         "closed": task.closes and task.closes < timezone.now(),
-        "course": task.language,
+        "course": task.course,
     }
     if request.headers.get("HX-Request"):
         return render(request, "submissions.html", context)
-    if request.session.get("course") != task.language:
-        request.session["course"] = task.language
+    if request.session.get("course") != task.course:
+        request.session["course"] = task.course
     context.update(
         subject=markdown.render(task.instructions),
-        compile_command=shlex.join(task.recipe.get("build", [])),
+        compile_command=shlex.join(task.recipe.get("flags", [])),
     )
     if request.user.is_staff:
         context["students"] = Workspace.objects.order_by("name").only("name")
@@ -159,7 +159,7 @@ def report(request, pk):
         "report.html",
         {
             "item": item,
-            "course": item.task.language,
+            "course": item.task.course,
             "files": sorted(item.sources.items()),
         },
     )

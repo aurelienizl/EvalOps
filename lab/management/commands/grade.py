@@ -5,13 +5,13 @@ from threading import Event
 from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 
-from lab.content import catalog, local, materialize, sources
-from lab.grader import assess
+from grading.content import catalog
+from grading.grader import check_solution
 from lab.jobs import process
 
 
 class Command(BaseCommand):
-    help = "Run a worker or test a reference solution locally"
+    help = "Run a grading worker"
 
     def add_arguments(self, p):
         p.add_argument("--once", action="store_true")
@@ -20,14 +20,8 @@ class Command(BaseCommand):
     def handle(self, **opts):
         if opts["check"]:
             slug, folder = opts["check"]
-            score, rows = assess(
-                materialize(catalog()[slug]["recipe"]), sources(local(Path(folder)))
-            )
-            for r in rows:
-                print(r["label"], r["verdict"])
-            if score != 100:
-                raise CommandError(f"Score {score}%")
-            print("Score 100%")
+            if check_solution(catalog()[slug], Path(folder)) != 100:
+                raise CommandError("Reference solution failed")
             return
         stop = Event()
         signal.signal(signal.SIGTERM, lambda *_: stop.set())

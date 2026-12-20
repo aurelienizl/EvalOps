@@ -12,10 +12,12 @@ from django.db import connections
 from django.test import TestCase, TransactionTestCase
 from django.utils.timezone import now
 
+from grading.content import InvalidSource, catalog, sources
+from grading.difference import diff
+from grading.grader import assess
+from grading.sandbox import Result
+
 from . import repository as repos
-from .content import InvalidSource, catalog, sources
-from .difference import diff
-from .grader import Result, assess
 from .jobs import process, take
 from .models import Attempt, QuotaReset, Run, Task, Workspace
 
@@ -58,11 +60,11 @@ class Classroom(TestCase):
             if task.language == "C":
                 self.assertContains(
                     page,
-                    "gcc -std=c99 -Wall -Wextra -Werror -pedantic main.c -o answer",
+                    "-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address",
                 )
             else:
                 self.assertContains(page, "main.py")
-                self.assertNotContains(page, "Compilation")
+                self.assertNotContains(page, "Compiler flags")
 
     def test_courses(self):
         self.submit()
@@ -99,6 +101,23 @@ class Classroom(TestCase):
         Task.objects.filter(language="Python").update(published=False)
         self.assertEqual(self.client.get("/").context["courses"], ["C"])
         self.assertEqual(self.client.get("/?course=Python").context["course"], "C")
+
+    def test_course_is_independent_of_language(self):
+        Task.objects.filter(pk="stack").update(course="Data structures")
+        self.client.force_login(self.alice)
+        page = self.client.get("/?course=Data+structures")
+        self.assertContains(page, "/practice/stack/")
+        self.assertNotContains(page, "/practice/fibo/")
+        self.assertContains(page, "LEVEL 2")
+        self.assertContains(self.client.get("/practice/stack/"), "Data%20structures")
+
+    def test_layout_failure_is_graded(self):
+        repos.write_tree(self.ws, self.task, {"trash.txt": "!"})
+        item = self.submit()
+        process()
+        run = item.runs.get()
+        self.assertEqual(run.score, 0)
+        self.assertEqual(run.checks[0]["label"], "File layout")
 
     def test_workdir(self):
         self.task.workdir = "new-folder"
@@ -212,9 +231,11 @@ class Classroom(TestCase):
             folder = root / "New" / "fibo"
             folder.mkdir(parents=True)
             copy("courses/languages.yml", root)
+            copy("courses/c/course.yml", folder.parent)
+            copy("courses/c/fibo/tests.yml", folder)
             (folder / "README.md").write_text("## A subject")
             task_yml = folder / "task.yml"
-            raw = Path("courses/Foundations/fibo/task.yml").read_text()
+            raw = Path("courses/c/fibo/task.yml").read_text()
             task_yml.write_text(raw.replace("submissions: 10", "submissions: 3"))
             call_command("catalog", path=tmp)
             self.task.refresh_from_db()
@@ -287,19 +308,23 @@ class Classroom(TestCase):
         self.assertEqual(diff("a\n", "a\n\n")["line"], 2)
         self.assertEqual(diff("", "\t ")["received"]["change"], r"\t␠")
 
+    @patch("grading.grader.sandbox")
     @patch(
-        "lab.grader.execute", return_value=Result(output="ok", diagnostic="sensitive")
+        "grading.grader.execute",
+        return_value=Result(output="ok", diagnostic="sensitive"),
     )
-    def test_minimal_feedback(self, execute):
+    def test_minimal_feedback(self, execute, sandbox):
         item = self.submit()
         recipe = {
+            "run": ["./answer"],
+            "seconds": 2,
             "cases": [
                 {
                     "name": "Formatting",
                     "stdin": "secret",
                     "stdout": "ok\nprivate line\n",
                 }
-            ]
+            ],
         }
         score, checks = assess(recipe, item.sources)
         self.assertEqual(score, 0)

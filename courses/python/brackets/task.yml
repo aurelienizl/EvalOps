@@ -1,0 +1,6 @@
+title: Balanced brackets
+position: 3
+workdir: brackets
+submissions: 10
+difficulty: 2
+files: [main.py]

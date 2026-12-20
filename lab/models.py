@@ -15,7 +15,8 @@ class Workspace(models.Model):
 
 class Task(models.Model):
     slug = models.SlugField(primary_key=True)
-    section = models.CharField(max_length=120)
+    course = models.CharField(max_length=120)
+    difficulty = models.PositiveSmallIntegerField(default=1)
     title = models.CharField(max_length=180)
     language = models.CharField(max_length=80)
     instructions = models.TextField()
@@ -27,7 +28,7 @@ class Task(models.Model):
     limit = models.PositiveIntegerField(default=10)
 
     class Meta:
-        ordering = ("section", "position", "slug")
+        ordering = ("difficulty", "position", "slug")
 
     def __str__(self):
         return self.title

@@ -1,0 +1,6 @@
+title: Word frequencies
+position: 2
+workdir: words
+submissions: 10
+difficulty: 1
+files: [main.py]

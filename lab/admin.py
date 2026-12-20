@@ -5,7 +5,15 @@ from .models import Task
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ("title", "section", "language", "published", "limit", "closes")
+    list_display = (
+        "title",
+        "course",
+        "difficulty",
+        "language",
+        "published",
+        "limit",
+        "closes",
+    )
     list_editable = ("published", "closes")
     fields = ("title", "published", "limit", "closes")
     readonly_fields = ("title", "limit")

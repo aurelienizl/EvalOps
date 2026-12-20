@@ -1,0 +1,13 @@
+title: Balanced brackets
+position: 3
+workdir: brackets
+submissions: 10
+language: Python
+cases:
+  - {name: Nesting, stdin: "a[(b+c)]\n([)]\n", stdout: "YES\nNO\n"}
+  - {name: Independent lines, stdin: "(\n)\n", stdout: "NO\nNO\n"}
+  - {name: No brackets, stdin: "\nabc\n", stdout: "YES\nYES\n"}
+  - {name: Unexpected closing, stdin: "][\n[]]\n", stdout: "NO\nNO\n"}
+  - {name: Mixed groups, stdin: "{}[]({})\n{(})\n", stdout: "YES\nNO\n"}
+  - {name: Consecutive pairs, stdin: "()()[][]{}{}\n", stdout: "YES\n"}
+  - {name: Mixed data, generate: brackets}

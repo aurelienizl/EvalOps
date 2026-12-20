@@ -48,14 +48,50 @@ class Classroom(TestCase):
             repos.git(self.ws, "ls-tree", "-r", "--name-only", self.initial),
             b"README.md\n",
         )
+        self.client.force_login(self.alice)
         for task in Task.objects.all():
-            self.assertEqual(task.language, "C")
-            self.client.force_login(self.alice)
             page = self.client.get(f"/practice/{task.pk}/")
-            self.assertContains(page, f"mkdir -p {task.workdir}")
-            self.assertContains(
-                page, "gcc -std=c99 -Wall -Wextra -Werror -pedantic main.c -o answer"
+            self.assertContains(page, f"{task.workdir}/")
+            self.assertContains(page, f"eval-{task.slug}-*")
+            for command in ("mkdir -p", "git tag", "git push", "git clone"):
+                self.assertNotContains(page, command)
+            if task.language == "C":
+                self.assertContains(
+                    page,
+                    "gcc -std=c99 -Wall -Wextra -Werror -pedantic main.c -o answer",
+                )
+            else:
+                self.assertContains(page, "main.py")
+                self.assertNotContains(page, "Compilation")
+
+    def test_courses(self):
+        self.submit()
+        for user in (self.alice, self.teacher):
+            self.client.force_login(user)
+            page = self.client.get("/?course=Python")
+            self.assertEqual(page.context["courses"], ["C", "Python"])
+            self.assertEqual(
+                [t.pk for t in page.context["tasks"]],
+                ["rotate", "words", "brackets", "intervals"],
             )
+            self.assertNotContains(page, "/practice/fibo/")
+            self.assertNotContains(page, "eval-fibo-1")
+            self.assertContains(self.client.get("/"), "/practice/rotate/")
+            self.assertContains(
+                self.client.get("/?course=C", HTTP_HX_REQUEST="true"), "eval-fibo-1"
+            )
+            self.assertNotContains(
+                self.client.get("/?course=Python", HTTP_HX_REQUEST="true"),
+                "eval-fibo-1",
+            )
+            self.client.get("/practice/fibo/")
+            self.assertNotContains(self.client.get("/"), "/practice/rotate/")
+        csv = self.client.get("/?course=Python&export=1")
+        self.assertContains(csv, "Student,rotate,words,brackets,intervals")
+        self.assertNotContains(csv, "fibo")
+        Task.objects.filter(language="Python").update(published=False)
+        self.assertEqual(self.client.get("/").context["courses"], ["C"])
+        self.assertEqual(self.client.get("/?course=Python").context["course"], "C")
 
     def test_workdir(self):
         self.task.workdir = "new-folder"
@@ -127,7 +163,7 @@ class Classroom(TestCase):
         self.submit()
         partial = self.client.get("/practice/fibo/", HTTP_HX_REQUEST="true")
         self.assertContains(partial, "eval-fibo-1")
-        self.assertContains(partial, "eval-fibo-2")
+        self.assertContains(partial, "eval-fibo-*")
         self.assertEqual(partial.context["remaining"], self.task.limit - 1)
 
     def test_admin_only_quota_reset(self):

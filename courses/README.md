@@ -8,7 +8,13 @@ courses/Foundations/fibo/
   task.yml
 ```
 
-The section name groups exercises on the dashboard. The folder slug is the
+The top bar lists each language with a published exercise. Set `language: Python`
+to use the shared Python 3.13 profile and `main.py` entry file. See
+[Rotate a list](Foundations/rotate/task.yml) for an example. A new language
+appears automatically after you add its profile to `languages.yml` and
+publish its first exercise. Sections group exercises within each course.
+
+The folder slug is the
 tag identifier. The workdir field names the folder students create. Keep both
 unique across sections and stable after publishing. Start with a lowercase ASCII letter and use up to 50
 letters, digits and internal hyphens. A new repository contains only [workspace.md](workspace.md)
@@ -91,7 +97,7 @@ require additional grading strategies.
 For a running installation and an existing language, use the two commands
 below from the project root. Validation checks the definitions. Publishing
 updates the database in one transaction. Neither command changes a student's
-Git repository. Reload Courses to see the new exercise.
+Git repository. Select the course in the top bar to see the new exercise.
 
 ```sh
 scripts/publish --check

@@ -1,4 +1,4 @@
-<section class="table-responsive card" hx-get="{{ request.get_full_path }}" hx-trigger="every 12s" hx-swap="outerHTML">
+<section class="table-responsive card" hx-get="/?course={{ course|urlencode }}{% if user.is_staff and request.GET.student %}&amp;student={{ request.GET.student|urlencode }}{% endif %}" hx-trigger="every 12s" hx-swap="outerHTML">
 <table><thead><tr>{% if user.is_staff %}<th>Student</th>{% endif %}<th>Submission</th><th>Received · UTC</th><th>Result</th></tr></thead>
 <tbody>{% for attempt in attempts %}
 <tr>{% if user.is_staff %}<td>{{ attempt.workspace.name }}</td>{% endif %}

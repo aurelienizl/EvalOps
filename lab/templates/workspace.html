@@ -7,7 +7,7 @@
 <textarea aria-label="Public key" rows="3" name="key" placeholder="ssh-ed25519 …">{{ ws.public_key }}</textarea>
 <button class="btn btn-primary">Save key</button>{% if ws.fingerprint %} <button class="btn btn-danger" name="remove">Remove key</button>{% endif %}
 </form></section>
-<section class="card"><h2>Clone your repository</h2><pre>git clone {{ url }}</pre></section>
+<section class="card"><h2>Git URI</h2><pre>{{ url }}</pre></section>
 <section class="card"><details><summary>Reset entire repository</summary>
 <p>This replaces the entire remote main tree with README.md alone in a new commit. Grades and earlier commits remain available. Save local changes first.</p>
 <form action="/restore/" method="post">{% csrf_token %}<label>Type {{ ws.name }} to confirm<input name="confirm" required></label><button class="btn btn-primary">Reset repository</button></form>

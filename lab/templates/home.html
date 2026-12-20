@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
 {% block main %}
 {% if user.is_staff %}
-<div class="view-header heading"><div><small class="card-system-tag">ADMIN // OVERVIEW</small><h1>Class progress</h1>
-<p class="text-muted">{{ rows|length }} students · {{ tasks|length }} exercises · Best completed score</p></div><a class="btn" href="?export=1">Export CSV ↓</a></div>
+<div class="view-header heading"><div><small class="card-system-tag">ADMIN // OVERVIEW</small><h1>Class progress{% if course %} · {{ course }}{% endif %}</h1>
+<p class="text-muted">{{ rows|length }} students · {{ tasks|length }} exercises · Best completed score</p></div><a class="btn" href="?course={{ course|urlencode }}&amp;export=1">Export CSV ↓</a></div>
 <section class="table-responsive card"><table><thead><tr><th>Student</th>{% for t in tasks %}<th><a href="/practice/{{ t.pk }}/">{{ t.title }}</a></th>{% endfor %}<th>Solved</th></tr></thead>
-<tbody>{% for r in rows %}<tr><td><a href="?student={{ r.name }}">{{ r.name }}</a></td>
+<tbody>{% for r in rows %}<tr><td><a href="?course={{ course|urlencode }}&amp;student={{ r.name }}">{{ r.name }}</a></td>
 {% for t,score in r.cells %}<td><a title="View {{ r.name }} · {{ t.title }}" href="/practice/{{ t.pk }}/?student={{ r.name }}" class="tag {% if score == 100 %}tag-success{% endif %}">{% if score != None %}{{ score }}%{% else %}View{% endif %}</a></td>{% endfor %}
 <td>{{ r.solved }} / {{ tasks|length }}</td></tr>{% empty %}<tr><td>No enrollments yet.</td></tr>{% endfor %}</tbody></table></section>
 {% else %}
-<div class="view-header"><small class="card-system-tag">WORKSPACE // COURSES</small><h1>My exercises</h1>
+<div class="view-header"><small class="card-system-tag">WORKSPACE // COURSES</small><h1>{{ course|default:"My" }} exercises</h1>
 <p class="text-muted">{{ student.solved|default:0 }} of {{ tasks|length }} solved</p>
 <progress aria-label="Exercises solved" max="{{ tasks|length|default:1 }}" value="{{ student.solved|default:0 }}"></progress></div>
 {% if not student.fingerprint %}<p class="alert">Before you start, <a href="/workspace/">add your SSH key and clone your repository →</a></p>{% endif %}
@@ -25,6 +25,6 @@
 {% endfor %}</div></section>
 {% empty %}<p>No exercises published.</p>{% endfor %}
 {% endif %}
-<h2 class="difficulty-title recent">RECENT SUBMISSIONS {% if request.GET.student %} · {{ request.GET.student }} <a href="/">Clear filter</a>{% endif %}</h2>
+<h2 class="difficulty-title recent">RECENT SUBMISSIONS {% if request.GET.student %} · {{ request.GET.student }} <a href="?course={{ course|urlencode }}">Clear filter</a>{% endif %}</h2>
 {% include "activity.html" %}
 {% endblock %}

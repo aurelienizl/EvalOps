@@ -1,0 +1,13 @@
+title: Rotate a list
+position: 1
+workdir: rotate
+submissions: 10
+language: Python
+cases:
+  - {name: Wrap around, stdin: "2\n1 2 3 4 5\n", stdout: "4 5 1 2 3\n"}
+  - {name: Reverse direction, stdin: "-1\n3 4 5\n", stdout: "4 5 3\n"}
+  - {name: Repeated values, stdin: "0\n0 -2 -2\n", stdout: "0 -2 -2\n"}
+  - {name: Full cycles, stdin: "12\n1 2 3\n", stdout: "1 2 3\n"}
+  - {name: Empty list, stdin: "7\n\n", stdout: "\n"}
+  - {name: Single value, stdin: "-45\n9\n", stdout: "9\n"}
+  - {name: Mixed data, generate: rotate}

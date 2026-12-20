@@ -1,6 +1,7 @@
 """Private cases. Called once per accepted submission, outside student containers."""
 
 from bisect import bisect_left
+from collections import Counter
 from random import SystemRandom
 
 rng = SystemRandom()
@@ -75,7 +76,77 @@ def trees():
     yield "PRINT", " ".join(map(str, keys))
 
 
-GENERATORS = {fn.__name__: fn for fn in (fibonacci, depth, stack, chain, trees)}
+def rotate():
+    values = [str(rng.randint(-999, 999)) for _ in range(71)]
+    steps = rng.randint(-1000000, 1000000)
+    yield str(steps), None
+    yield (
+        " ".join(values),
+        " ".join(values[(i - steps) % len(values)] for i in range(len(values))),
+    )
+
+
+def words():
+    tokens = rng.choices(["iris", "pine", "oak", "oakwood", "elm", "ash"], k=100)
+    for token in tokens:
+        yield (
+            rng.choice([token.upper(), token.title(), token])
+            + rng.choice([".", "!", "42"]),
+            None,
+        )
+    counts = Counter(tokens)
+    yield (
+        "",
+        "\n".join(
+            f"{word} {counts[word]}"
+            for word in sorted(counts, key=lambda w: (-counts[w], w))
+        ),
+    )
+
+
+def brackets():
+    cases = [("(" * 500 + ")" * 500, "YES")]
+    for _ in range(30):
+        expression = "x"
+        for _ in range(rng.randint(2, 20)):
+            left, right = rng.choice(["()", "[]", "{}"])
+            expression = left + expression + right
+        cases.append((expression, "YES"))
+        wrong = rng.choice([c for c in ")]}" if c != expression[-1]])
+        cases.append((expression[:-1] + wrong, "NO"))
+    rng.shuffle(cases)
+    yield from cases
+
+
+def intervals():
+    pairs = [(x, x + rng.randint(0, 9)) for x in rng.sample(range(-100, 100), 40)]
+    merged = []
+    for start, end in sorted(pairs):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    for i, (start, end) in enumerate(pairs):
+        yield (
+            f"{start} {end}",
+            " ".join(map(str, merged[i])) if i < len(merged) else None,
+        )
+
+
+GENERATORS = {
+    fn.__name__: fn
+    for fn in (
+        fibonacci,
+        depth,
+        stack,
+        chain,
+        trees,
+        rotate,
+        words,
+        brackets,
+        intervals,
+    )
+}
 
 
 def generate(name):

@@ -36,13 +36,22 @@ cat > "$tmp/repo/hello/main.c" <<'C'
 int main(void) { puts("Hello, World!"); }
 C
 echo 'int main(void){int unused; return 0;}' > "$tmp/repo/fibo/main.c"
-repo add hello fibo
+mkdir "$tmp/repo/rotate"
+cat > "$tmp/repo/rotate/main.py" <<'PYTHON'
+from collections import deque
+k = int(input())
+values = deque(input().split())
+values.rotate(k)
+print(*values)
+PYTHON
+repo add hello fibo rotate
 repo commit -m solutions
 repo tag eval-hello-1
 deny repo push origin eval-hello-1
 repo push origin main
 repo tag -a eval-fibo-1 -m first
-repo push origin eval-hello-1 eval-fibo-1
+repo tag eval-rotate-1
+repo push origin eval-hello-1 eval-fibo-1 eval-rotate-1
 deny repo push origin :refs/tags/eval-hello-1
 deny repo push origin +HEAD~1:main
 deny repo push origin HEAD:refs/tags/eval-unknown-1
@@ -52,10 +61,10 @@ from lab.models import *
 from lab.repository import write_tree
 for _ in range(60):
     marks=dict(Run.objects.filter(status="done").values_list("attempt__tag","score"))
-    if len(marks)==2: break
+    if len(marks)==3: break
     time.sleep(1)
-assert marks=={"eval-fibo-1":0,"eval-hello-1":100},marks
-assert Run.objects.count()==2
+assert marks=={"eval-fibo-1":0,"eval-hello-1":100,"eval-rotate-1":100},marks
+assert Run.objects.count()==3
 assert all(c["verdict"]=="Build or program error" for c in Run.objects.get(score=0).checks)
 write_tree(Workspace.objects.get(name="alice"),Task.objects.get(slug="fibo"))
 '
@@ -65,7 +74,7 @@ repo diff --exit-code eval-hello-1 -- hello
 web reconcile
 ssh "${options[@]}" -p "$GIT_PORT" -MNf -S "$tmp/session" git@127.0.0.1
 GIT_SSH_COMMAND="$GIT_SSH_COMMAND -S $tmp/session" repo fetch origin
-web shell -c 'from lab.repository import *; assert Run.objects.count()==2; install_key(Workspace.objects.get(name="alice"),"")'
+web shell -c 'from lab.repository import *; assert Run.objects.count()==3; install_key(Workspace.objects.get(name="alice"),"")'
 GIT_SSH_COMMAND="$GIT_SSH_COMMAND -S $tmp/session" deny repo fetch origin
 grep -q 'Key inactive' "$tmp/output"
 ssh -p "$GIT_PORT" -S "$tmp/session" -O exit git@127.0.0.1

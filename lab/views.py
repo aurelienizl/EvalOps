@@ -16,6 +16,7 @@ from markdown_it import MarkdownIt
 
 from . import quota
 from .models import Attempt, Run, Task, Workspace
+from .navigation import courses
 from .repository import install_key, write_tree
 
 
@@ -43,7 +44,9 @@ def overview(user, tasks):
     if not user.is_staff:
         students = students.filter(owner=user)
     results = (
-        Run.objects.filter(status="done", attempt__workspace__in=students)
+        Run.objects.filter(
+            status="done", attempt__workspace__in=students, attempt__task__in=tasks
+        )
         .order_by()
         .values_list("attempt__workspace_id", "attempt__task_id")
         .annotate(best=Max("score"))
@@ -58,10 +61,20 @@ def overview(user, tasks):
 
 @login_required
 def home(request):
-    latest = history(request)[:30]
+    course = courses(request)["course"]
+    if (
+        not request.headers.get("HX-Request")
+        and request.session.get("course") != course
+    ):
+        request.session["course"] = course
+    latest = history(request).filter(task__published=True, task__language=course)[:30]
     if request.headers.get("HX-Request"):
         return render(request, "activity.html", {"attempts": latest})
-    tasks = list(Task.objects.filter(published=True).defer("instructions", "recipe"))
+    tasks = list(
+        Task.objects.filter(published=True, language=course).defer(
+            "instructions", "recipe"
+        )
+    )
     rows = overview(request.user, tasks)
     if request.user.is_staff and "export" in request.GET:
         response = HttpResponse(content_type="text/csv")
@@ -99,7 +112,6 @@ def exercise(request, slug):
         ws = get_object_or_404(Workspace, owner=request.user)
     elif request.GET.get("student"):
         ws = get_object_or_404(Workspace, name=request.GET["student"])
-    numbers = [int(item.tag.rsplit("-", 1)[1]) for item in items]
     context = {
         "task": task,
         "ws": ws,
@@ -107,14 +119,15 @@ def exercise(request, slug):
         "attempts": items,
         "remaining": max(task.limit - quota.used(ws, task), 0) if ws else None,
         "closed": task.closes and task.closes < timezone.now(),
-        "next": max(numbers, default=0) + 1,
+        "course": task.language,
     }
     if request.headers.get("HX-Request"):
         return render(request, "submissions.html", context)
+    if request.session.get("course") != task.language:
+        request.session["course"] = task.language
     context.update(
         subject=markdown.render(task.instructions),
         compile_command=shlex.join(task.recipe.get("build", [])),
-        run_command=shlex.join(task.recipe["run"]),
     )
     if request.user.is_staff:
         context["students"] = Workspace.objects.order_by("name").only("name")
@@ -142,7 +155,13 @@ def report(request, pk):
         qs = qs.filter(workspace__owner=request.user)
     item = get_object_or_404(qs, pk=pk)
     return render(
-        request, "report.html", {"item": item, "files": sorted(item.sources.items())}
+        request,
+        "report.html",
+        {
+            "item": item,
+            "course": item.task.language,
+            "files": sorted(item.sources.items()),
+        },
     )
 
 
@@ -202,6 +221,6 @@ def restore(request):
     else:
         messages.success(
             request,
-            "Remote files restored. Save local work, then run git pull --ff-only.",
+            "Remote files restored. Synchronize your local copy before continuing.",
         )
     return redirect("home")

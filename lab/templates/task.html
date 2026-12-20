@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}{{ task.title }} · EvalOps{% endblock %}
 {% block main %}
-<a href="/" class="breadcrumb">← COURSES / {{ task.section|upper }}</a>
+<a href="/?course={{ task.language|urlencode }}" class="breadcrumb">← {{ task.language|upper }} / {{ task.section|upper }}</a>
 <div class="exercise-header">
 <div><div class="view-header"><span class="card-system-tag">EXERCISE SPECIFICATION</span>
 <h1>{{ task.title }}</h1></div>
@@ -20,11 +20,8 @@
 <article class="markdown-body">{{ subject|safe }}
 <h2>Working directory</h2>
 <p>Create <code>{{ task.workdir }}/</code> at the root of your repository. Write your solution in <code>{{ task.recipe.entry }}</code>.</p>
-<pre>mkdir -p {{ task.workdir }}
-cd {{ task.workdir }}</pre>
-<h2>Compile and run</h2>
-<pre class="compile">{% if compile_command %}{{ compile_command }}
-{% endif %}{{ run_command }}</pre>
+{% if compile_command %}<h2>Compilation</h2>
+<pre class="compile">{{ compile_command }}</pre>{% endif %}
 <p>Print exactly the requested output, including line endings.</p>
 </article></section>
 <aside class="exercise-sidebar">

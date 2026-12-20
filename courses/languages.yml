@@ -5,3 +5,9 @@ C:
   run: [./answer]
   seconds: 6
   memory: 192
+Python:
+  entry: main.py
+  image: python:3.13-slim
+  run: [python, -B, main.py]
+  seconds: 4
+  memory: 128

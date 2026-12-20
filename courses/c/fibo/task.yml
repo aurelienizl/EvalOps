@@ -4,3 +4,4 @@ workdir: fibo
 submissions: 10
 difficulty: 1
 files: [main.c]
+image: gcc

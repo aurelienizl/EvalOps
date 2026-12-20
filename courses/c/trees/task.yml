@@ -4,3 +4,4 @@ workdir: trees
 submissions: 10
 difficulty: 3
 files: [main.c]
+image: gcc

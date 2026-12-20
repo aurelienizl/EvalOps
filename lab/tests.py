@@ -222,17 +222,14 @@ class Classroom(TestCase):
         self.assertEqual(Attempt.objects.count(), 4)
 
     def test_configured_limit(self):
-        from shutil import copy
+        from shutil import copytree
 
         from django.core.management import call_command
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             folder = root / "New" / "fibo"
-            folder.mkdir(parents=True)
-            copy("courses/languages.yml", root)
-            copy("courses/c/course.yml", folder.parent)
-            copy("courses/c/fibo/tests.yml", folder)
+            copytree("courses/c", folder.parent)
             (folder / "README.md").write_text("## A subject")
             task_yml = folder / "task.yml"
             raw = Path("courses/c/fibo/task.yml").read_text()
@@ -246,6 +243,29 @@ class Classroom(TestCase):
                 )
                 with self.assertRaises(ValueError):
                     catalog(root)
+
+    def test_document_access(self):
+        from django.core.management import call_command
+
+        call_command("catalog")
+        task = Task.objects.get(pk="hello")
+        doc = task.documents.get()
+        url = f"/practice/hello/documents/{doc.pk}/"
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.alice)
+        page = self.client.get("/practice/hello/")
+        self.assertContains(page, url)
+        self.assertNotContains(page, "tests/main.py")
+        response = self.client.get(url)
+        self.assertIn("attachment", response["Content-Disposition"])
+        self.assertEqual(
+            b"".join(response.streaming_content),
+            Path("courses/c/hello/documents/main.c").read_bytes(),
+        )
+        self.assertEqual(self.client.get(url.replace("hello", "fibo")).status_code, 404)
+        task.published = False
+        task.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_quota_and_retry(self):
         self.task.limit = 1
@@ -334,8 +354,9 @@ class Classroom(TestCase):
         self.assertContains(page, r"<mark>\n</mark>")
         for hidden in ["secret", "private line", "sensitive"]:
             self.assertNotContains(page, hidden)
-        self.assertNotIn("generate", item.recipe["cases"][-1])
-        self.assertTrue(item.recipe["cases"][-1]["stdin"])
+        self.assertTrue(item.recipe["seed"])
+        self.assertIn("tests/generated.py", item.recipe["suite"])
+        self.assertNotEqual(item.recipe["seed"], self.submit(2).recipe["seed"])
 
 
 @skipUnless(

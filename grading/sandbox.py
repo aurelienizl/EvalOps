@@ -1,5 +1,6 @@
-"""One disposable container per evaluation. Expected answers stay in the worker."""
+"""One disposable container per evaluation. Private tests and the build use separate UIDs."""
 
+import base64
 import io
 import os
 import selectors
@@ -24,7 +25,7 @@ def archive(files):
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w") as bundle:
         for path, body in files.items():
-            blob = body.encode()
+            blob = body.encode() if isinstance(body, str) else body
             header = tarfile.TarInfo(path)
             header.size = len(blob)
             header.mode = 0o644
@@ -101,9 +102,7 @@ def execute(name, command, seconds, stdin=b"", user=10000):
 def sandbox(recipe, files):
     name = "lab-case-" + uuid.uuid4().hex
     memory = f"{recipe['memory']}m"
-    lifetime = 120 + sum(
-        c.get("seconds", recipe["seconds"]) + 6 for c in recipe["cases"]
-    )
+    lifetime = 1560
     args = [
         "docker",
         "run",
@@ -131,6 +130,8 @@ def sandbox(recipe, files):
         "--tmpfs",
         "/work:exec,nosuid,nodev,size=48m,mode=755,uid=10000,gid=10000",
         "--tmpfs",
+        "/suite:noexec,nosuid,nodev,size=24m,mode=700,uid=11000,gid=11000",
+        "--tmpfs",
         "/tmp:noexec,nosuid,nodev,size=16m,mode=1777",
         "--log-driver=none",
         "-w",
@@ -144,11 +145,15 @@ def sandbox(recipe, files):
     try:
         subprocess.run(args, check=True, stdout=subprocess.DEVNULL, timeout=20)
         # Overlay in memory before extracting. A student cannot replace teacher files.
+        workspace = {
+            path: base64.b64decode(blob)
+            for path, blob in recipe.get("workspace", {}).items()
+        }
         result = execute(
             name,
             ["tar", "-xf", "-"],
             10,
-            archive({**files, **recipe.get("overlay", {})}),
+            archive({**files, **recipe.get("overlay", {}), **workspace}),
         )
         if result.failure or result.code:
             raise RuntimeError("Could not stage project")

@@ -1,4 +1,5 @@
 import csv
+import io
 import shlex
 import subprocess
 
@@ -7,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Max, Prefetch
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import FileResponse, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -15,7 +16,7 @@ from django.views.decorators.http import require_POST
 from markdown_it import MarkdownIt
 
 from . import quota
-from .models import Attempt, Run, Task, Workspace
+from .models import Attempt, Document, Run, Task, Workspace
 from .navigation import courses
 from .repository import install_key, write_tree
 
@@ -126,12 +127,26 @@ def exercise(request, slug):
     if request.session.get("course") != task.course:
         request.session["course"] = task.course
     context.update(
+        documents=task.documents.only("pk", "path", "task_id"),
         subject=markdown.render(task.instructions),
         compile_command=shlex.join(task.recipe.get("flags", [])),
     )
     if request.user.is_staff:
         context["students"] = Workspace.objects.order_by("name").only("name")
     return render(request, "task.html", context)
+
+
+@login_required
+def document(request, slug, pk):
+    doc = get_object_or_404(Document, pk=pk, task_id=slug, task__published=True)
+    response = FileResponse(
+        io.BytesIO(doc.body),
+        as_attachment=True,
+        filename=doc.path.split("/")[-1],
+        content_type="application/octet-stream",
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @login_required

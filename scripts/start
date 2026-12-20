@@ -5,10 +5,6 @@ scripts/ctl build
 scripts/ctl up -d --wait db
 manage() { scripts/ctl run --rm --no-deps -T web python manage.py "$@"; }
 manage migrate --noinput
-images=$(scripts/publish --images)
-for image in $images; do
-    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
-done
 scripts/publish
 scripts/ctl up -d --wait --scale worker="${WORKERS:-2}"
 scripts/ctl exec -T web python manage.py reconcile

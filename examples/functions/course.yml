@@ -1,12 +1,8 @@
-C:
-  image: gcc:14-bookworm
+title: C functions
+language: C
+defaults:
+  seconds: 2
   compiler: gcc
   flags: [-std=c99, -Wall, -Wextra, -Werror, -pedantic, -fsanitize=address, -fno-omit-frame-pointer, -fno-builtin, -no-pie]
   run: [./answer]
-  seconds: 2
   memory: 256
-Python:
-  image: python:3.13-slim
-  run: [python, -B, main.py]
-  seconds: 2
-  memory: 128

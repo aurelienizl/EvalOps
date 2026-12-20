@@ -4,3 +4,4 @@ workdir: rotate
 submissions: 10
 difficulty: 1
 files: [main.py]
+image: python

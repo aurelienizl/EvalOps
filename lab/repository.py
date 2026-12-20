@@ -77,7 +77,7 @@ def write_tree(workspace, task=None, files=None):
             }
         else:
             entries = {
-                "README.md": (settings.BASE_DIR / "courses/workspace.md").read_text()
+                "README.md": (settings.BASE_DIR / "lab/workspace.md").read_text()
             }
         for name, text in entries.items():
             oid = cmd("hash-object", "-w", "--stdin", input=text.encode()).strip()

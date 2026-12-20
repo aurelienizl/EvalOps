@@ -22,7 +22,7 @@ services:
       DOMAIN: ${DOMAIN:-localhost}
       GIT_PORT: ${GIT_PORT:-2222}
       HTTPS: ${HTTPS:-0}
-    volumes: [repositories:/repos]
+    volumes: [repositories:/repos,./courses:/app/courses:ro]
     ports: ["127.0.0.1:${WEB_PORT:-8080}:8000"]
     depends_on:
       db: {condition: service_healthy}
@@ -45,7 +45,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
     group_add: ["${SOCKET_GID}"]
-    volumes: [/var/run/docker.sock:/var/run/docker.sock]
+    volumes: [/var/run/docker.sock:/var/run/docker.sock,./courses:/app/courses:ro]
     restart: unless-stopped
     stop_grace_period: 60s
   proxy:

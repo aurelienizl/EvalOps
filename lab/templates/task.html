@@ -6,7 +6,7 @@
 <div><div class="view-header"><span class="card-system-tag">EXERCISE SPECIFICATION</span>
 <h1>{{ task.title }}</h1></div>
 <div class="exercise-tags"><span class="tag">{{ task.language }}</span>
-<span class="tag">{{ task.recipe.cases|length }} tests</span>
+<span class="tag">Level {{ task.difficulty }}</span>
 {% if task.closes %}<span class="tag {% if closed %}tag-danger{% endif %}">Due {{ task.closes|date:"j M H:i" }} UTC</span>{% endif %}</div></div>
 {% if user.is_staff %}
 <form class="button-row" method="get">
@@ -18,10 +18,15 @@
 <div class="exercise-layout">
 <section class="card"><div class="card-tab">README.md // SPECIFICATIONS</div>
 <article class="markdown-body">{{ subject|safe }}
+{% if documents %}<h2>Downloads</h2><ul>
+{% for doc in documents %}<li><a href="{% url 'document' task.pk doc.pk %}" download>{{ doc.path }}</a></li>{% endfor %}
+</ul>{% endif %}
 <h2>Working directory</h2>
+{% if task.recipe.files %}
 <p>Submit exactly these files under <code>{{ task.workdir }}/</code>. Extra files or missing files fail the submission.</p>
 <pre>{% for path in task.recipe.files %}{{ task.workdir }}/{{ path }}{% if not forloop.last %}
 {% endif %}{% endfor %}</pre>
+{% else %}<p>Submit your work in <code>{{ task.workdir }}/</code>.</p>{% endif %}
 {% if compile_command %}<h2>Compiler flags</h2>
 <pre class="compile">{{ compile_command }}</pre>{% endif %}
 {% if task.recipe.forbidden %}<h2>Forbidden functions</h2>

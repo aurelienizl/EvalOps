@@ -5,7 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from grading.content import catalog
-from lab.models import Task
+from lab.models import Document, Task
 
 
 class Command(BaseCommand):
@@ -18,15 +18,23 @@ class Command(BaseCommand):
 
     def handle(self, **opts):
         try:
-            tasks = catalog(Path(opts["path"]))
+            root = Path(opts["path"])
+            documents, images = {}, {}
+            tasks = catalog(root, images=images, documents=documents)
         except (ValueError, KeyError, TypeError, OSError, yaml.YAMLError) as exc:
             raise CommandError(str(exc)) from exc
         if opts["images"]:
-            for image in sorted({v["recipe"]["image"] for v in tasks.values()}):
-                print(image)
+            for context, tag in images.items():
+                print(tag, context.relative_to(root))
             return
         if not opts["check"]:
             with transaction.atomic():
                 for slug, data in tasks.items():
-                    Task.objects.update_or_create(slug=slug, defaults=data)
+                    task, _ = Task.objects.update_or_create(slug=slug, defaults=data)
+                    docs = documents[slug]
+                    task.documents.exclude(path__in=docs).delete()
+                    for path, body in docs.items():
+                        Document.objects.update_or_create(
+                            task=task, path=path, defaults={"body": body}
+                        )
         print(f"{len(tasks)} tasks")

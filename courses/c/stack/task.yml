@@ -4,3 +4,4 @@ workdir: stack
 submissions: 10
 difficulty: 2
 files: [main.c]
+image: gcc

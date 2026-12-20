@@ -1,7 +1,23 @@
 #!/bin/sh
-# Import course content into the running classroom without rebuilding services.
+# Build every referenced context before making the new catalog visible.
 set -eu
 cd "$(dirname "$0")/.."
 catalog=$(realpath "${COURSES_DIR:-courses}")
-test -f "$catalog/languages.yml" || { echo "Missing $catalog/languages.yml" >&2; exit 1; }
-scripts/ctl run --rm -T --no-deps -v "$catalog:/catalog:ro" web python manage.py catalog --path /catalog "$@"
+manage_catalog() {
+    scripts/ctl run --rm -T --no-deps -v "$catalog:/catalog:ro" web python manage.py catalog --path /catalog "$@"
+}
+if [ "$#" -gt 0 ]; then
+    case "$1" in
+        --check|--images) manage_catalog "$@"; exit ;;
+        *) echo "usage: scripts/publish [--check | --images]" >&2; exit 2 ;;
+    esac
+fi
+images=$(manage_catalog --images)
+while read -r tag path; do
+    if ! docker image inspect "$tag" >/dev/null 2>&1; then
+        docker build -t "$tag" "$catalog/$path"
+    fi
+done <<EOF
+$images
+EOF
+manage_catalog

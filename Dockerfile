@@ -9,7 +9,6 @@ COPY manage.py .
 COPY siteconfig siteconfig
 COPY lab lab
 COPY grading grading
-COPY courses courses
 FROM common AS gateway
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-server && rm -f /etc/ssh/ssh_host_* && mkdir -p /run/sshd && usermod -p '*' git && chown root:root /home/git && chmod 755 /home/git
 COPY ssh /app/ssh

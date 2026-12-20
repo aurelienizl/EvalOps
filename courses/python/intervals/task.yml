@@ -4,3 +4,4 @@ workdir: intervals
 submissions: 10
 difficulty: 3
 files: [main.py]
+image: python

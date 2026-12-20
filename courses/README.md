@@ -1,59 +1,216 @@
-# Author a course
+# Deliver an EvalOps course
 
-One classroom shares a catalog. Each course has a title and a default language.
-Different courses can use the same language. An exercise can override it.
+A course is a directory that can live in its own repository. The teacher
+supplies the subject, Docker build contexts, Python tests and public files.
+EvalOps supplies Git admission, execution limits, scoring and feedback.
 
-Start with [Hello World](c/hello) for a program, [Rotate a list](python/rotate)
-for Python, or [String length](../examples/length) for a C function with a
-teacher driver and replacement header. Copy the last example into `c/length/`
-to include it in this catalog.
+## Quick start
 
-## Directory layout
+The [functions course](../examples/functions) is a complete example. Its
+exercise tests a C function with a replacement header and a teacher driver.
+Create the archive from the EvalOps repository root.
 
-Keep the catalog private. Only the subject, public requirements and grading
-feedback are intended for students. The catalog can live in its own repository.
+```sh
+tar -C examples -czf functions.tar.gz functions
+```
+
+On the server, review the teacher's archive, including its Dockerfiles and
+Python scripts, before installation. Use a trusted archive containing a single
+course directory. Extract as the deployment user.
+
+```sh
+tar -xzf functions.tar.gz -C courses
+scripts/start
+```
+
+Use `scripts/start` for this restart. It validates the catalog, builds missing
+course images, imports tasks and documents in one database transaction and
+starts the services. A plain Docker restart skips the catalog step. On an
+already running classroom, `scripts/publish` performs the catalog and image
+steps alone. For a separate directory, export `COURSES_DIR` with its absolute
+path before either command. Use the same setting on subsequent starts.
+
+For an update, replace the previous course directory with a fresh extraction
+to avoid leaving removed files behind. Keep slugs and workdirs stable. Django
+admin retains deadlines and publication choices. New tasks are published on
+import. Unpublish retired tasks explicitly to preserve their reports.
+
+## Layout
 
 ```text
-courses/
-  languages.yml
-  c/
-    course.yml
-    length/
-      README.md
-      task.yml
-      tests.yml
-      overlay/                 optional teacher files
-        include/length.h
-        main.c
+functions/
+  course.yml
+  images/
+    gcc/
+      Dockerfile
+  shared/
+    standard.py
+  length/
+    README.md
+    task.yml
+    workspace/
+      include/length.h
+      main.c
+    documents/
+      length.h
+    tests/
+      main.py
+      cases.yml
 ```
 
-The course directory name is organizational. In `course.yml`, use a unique
-title for the navigation bar and a language from [languages.yml](languages.yml).
+| Path | Purpose |
+| --- | --- |
+| `course.yml` | Course title, default language and shared options |
+| `images/<name>/` | One Docker build context per image, including a Dockerfile and any build dependencies |
+| `shared/` | Optional private Python helpers available to every exercise in this course |
+| `<exercise>/README.md` | Student-facing Markdown subject |
+| `<exercise>/task.yml` | Exercise metadata and settings |
+| `workspace/` | Files copied over the temporary submission, preserving relative paths |
+| `documents/` | Attachments for signed-in users on the published exercise page |
+| `tests/main.py` | Required Python entry point for the private suite |
+| `tests/` | Additional Python modules, private fixtures and optional YAML cases |
+
+Empty workspace, documents and shared directories may be absent.
+Placeholder files named `.gitkeep` are ignored. Use regular files without
+symlinks. Each of workspace, shared and tests accepts up to 1 MiB. Documents
+accept up to 20 MiB per exercise, including binary attachments. Each
+directory tree accepts up to 200 files. Use simple ASCII filenames.
+
+The **workspace is visible to student code** during evaluation. Never put
+private tests or expected answers there. Teacher files override submitted
+files of the same name. The student's Git repository and original submission
+snapshot stay unchanged. To distribute a header and enforce its contents,
+place a public copy in documents and a grading copy in workspace.
+
+## Course and image configuration
+
+A minimal `course.yml` can be as short as two fields. Add defaults for
+settings reused across the course.
 
 ```yaml
-title: Introduction to programming
-language: C
+title: Python fundamentals
+language: Python
+defaults:
+  run: [python3, -B, main.py]
+  seconds: 2
+  memory: 128
 ```
 
-The exercise directory name forms the submission tag, here `eval-length-*`.
-The student submits files inside the `workdir` directory on main. Exercise
-identifiers and workdirs must each be unique across the classroom. Use
-lowercase letters, digits and internal hyphens, beginning with a letter, up to
-50 characters. Keep identifiers stable once students have submitted.
+Titles must be unique. Two courses may use the same language. Course folder
+names accept letters, digits, underscores and hyphens. Reserve `images` and
+`shared` for the course infrastructure. Other visible directories are exercises.
 
-Write the subject in Markdown in `README.md`. Describe the interface,
-constraints, expected streams, return values and any special test limits.
-Do not include solutions or private cases. EvalOps adds the required paths,
-compiler flags, prohibited functions and built-in coding rules automatically.
+For a Python course, `images/python/Dockerfile` can contain one line.
+
+```dockerfile
+FROM python:3.13-slim
+```
+
+Add more contexts such as `images/numpy/Dockerfile` for exercises with other
+dependencies. Each task picks an image by directory name. Use lowercase
+letters, digits, underscores and hyphens, beginning with a letter.
+
+The image needs Linux, `python3` (3.10+ recommended), `/bin/sleep`, `tar`
+and GNU `/usr/bin/timeout`. The GCC helper also requires GCC, nm and any
+enabled sanitizer runtime. Install dependencies at build time. Execution
+uses a read-only root, no network, one CPU and a memory limit of 32–1024 MiB.
+Use trusted, pinned base images for repeatability. EvalOps caches a tag based
+on each build context's paths, modes and contents. Change the Dockerfile
+when upgrading a base image. Preserve old images for historical reruns.
 
 ## Exercise metadata
 
+For a minimal program, use a task such as the following in a folder named
+`double`. The tag pattern would be `eval-double-*`.
+
 ```yaml
-title: String length
-position: 5
-workdir: length
+title: Double an integer
+image: python
+position: 1
+difficulty: 1
 submissions: 10
-difficulty: 2
+workdir: double
+files: [main.py]
+settings:
+  upper_bound: 100
+```
+
+The first six fields are required. Difficulty ranges from 1 to 5. Position
+orders exercises within a level. The exercise folder and workdir must each
+be unique across the classroom because students share a single repository
+across courses. Use lowercase letters, digits and internal hyphens beginning
+with a letter, up to 50 characters. Override `language` if needed.
+
+List every student path relative to the workdir under `files`, including
+headers that the teacher will replace. A declared manifest is checked against
+the original submission before staging. Missing or extra files score zero.
+Omit `files` for custom layouts and inspect `lab.files` in Python. Admission
+accepts up to 100 regular UTF-8 files and 1 MiB in total. Empty folders,
+links, binaries and unsafe paths are rejected.
+
+Exercise values override the course defaults. `settings` accepts arbitrary
+JSON-compatible metadata for Python tests. `run`, `build` and `check` use
+argument lists. The subject should describe the interface and constraints.
+EvalOps renders the declared paths, flags, forbidden functions, coding rules,
+time limit and public downloads automatically.
+
+## Write tests in Python
+
+The following `tests/main.py` uses both an exact comparison and a custom
+assertion. It needs no separate tests YAML file.
+
+```python
+import evalops as lab
+
+lab.architecture()
+lab.test("Zero", stdin="0\n", stdout="0\n")
+n = lab.rng.randint(1, lab.settings["upper_bound"])
+result = lab.run(stdin=f"{n}\n")
+lab.check(
+    "Positive integer",
+    not result.failure and result.code == 0
+    and result.stdout == f"{2 * n}\n" and not result.stderr,
+    weight=2,
+)
+```
+
+The entry point runs inside the selected image, with the working directory
+`/suite/tests`. Import sibling modules directly and read fixtures with relative
+paths. Modules from `shared/` are also importable. Use distinct module names.
+The built-in module name `evalops` is reserved. The student project is in
+`/work`. Use the API to execute submitted code under a different user.
+Never import student code into the teacher interpreter.
+
+| Python API | Purpose |
+| --- | --- |
+| `lab.files` | Original student paths mapped to text before replacements |
+| `lab.config`, `lab.settings` | Effective grading options and custom metadata |
+| `lab.rng` | Random generator seeded once per submission for reruns |
+| `lab.architecture(paths)` | Require an exact file list or use the declared manifest when called without arguments |
+| `lab.style()` | Check original sources against built-in rules and run an optional custom checker on the merged project |
+| `lab.gcc()` | Compile C units, check forbidden symbols and link one executable |
+| `lab.build(command)` | Run an arbitrary build step or use the configured build command |
+| `lab.gate(name, passed, reason)` | Stop with zero when a prerequisite fails |
+| `lab.test(name, ...)` | Run and compare both streams and exit status, returning a boolean |
+| `lab.run(command, ...)` | Run a command and return stdout, stderr, code and failure for custom checks |
+| `lab.check(name, passed, weight=1)` | Record a custom graded assertion |
+| `lab.cases()` | Run the optional list in `tests/cases.yml` |
+
+Both `test` and `run` accept `command`, `args`, `stdin` and `seconds`.
+Commands default to `run` from the configuration. Execution uses a distinct
+runtime user per call. Check `result.failure` as well as `result.code` for
+custom assertions. Report at least one test or check. An uncaught teacher
+exception is a grading failure and is retried by the worker.
+
+## Shared C checks
+
+See [C defaults](c/course.yml) and [the reusable helper](c/shared/standard.py).
+With `compiler: gcc`, configure `flags` and `run: [./answer]`. Each merged
+C source is compiled once with the flags and `-I.` before linking. Reserve
+`answer` for the executable. For function assignments, inject a teacher
+`workspace/main.c`. For complete programs let students supply their own main.
+
+```yaml
 files: [include/length.h, src/length.c]
 forbidden: [strlen, strnlen]
 rules:
@@ -62,142 +219,63 @@ rules:
   no_trailing_whitespace: true
 ```
 
-The first six fields are required. Difficulty ranges from 1 to 5. Position
-orders exercises within a level. Use `language: Python` to override the
-course default. Rules apply to original student files. Each line is measured
-in Unicode characters excluding the line ending. Settings in the exercise
-override the profile's corresponding rule. A task's forbidden list replaces
-the profile list.
+Rules apply to the original files and override individual course rules.
+For an additional checker, inject `workspace/style.py` and set
+`check: [python3, -I, style.py]`. It runs against the merged tree with a
+10-second limit. A build step has 30 seconds.
 
-List **every student file** relative to the workdir, including any required
-header that the grader will replace. In the example the submission must contain
-exactly `length/include/length.h` and `length/src/length.c`. Only paths inside
-the workdir count. Git does not track empty directories. Use regular UTF-8
-text files, at most 100 files and 1 MiB total per submission. Empty or missing
-folders, unsafe paths, links, binaries and oversized submissions are rejected
-at admission. A valid text submission with a missing or unexpected path gets
-zero and consumes an attempt.
+The GCC helper checks undefined external symbols in student objects with
+`nm -u` and exempts injected teacher units. The supplied profile disables
+GCC builtins and enables AddressSanitizer with leak detection. Symbol checks
+cannot detect every indirect call. A sanitizer report fails the affected
+standard test. Failed build and style gates end the evaluation with zero.
 
-## Teacher files and builds
-
-Place files to add or replace under `overlay/` using their final paths
-relative to the project root. The grader checks the submitted tree first,
-then stages the merged tree once, with teacher files taking precedence. The
-original Git repository and submitted snapshot stay unchanged. Overlay files
-are part of the project and may be read by student code. Keep expected answers
-and private data in `tests.yml`, outside the overlay.
-
-The C profile compiles each `.c` file once with the flags in `languages.yml`
-and `-I.`, then links one `answer` executable. Reserve that output name.
-For a function assignment, supply `overlay/main.c` as the test driver.
-It can select the function call via command-line arguments or stdin. Each
-case starts the executable afresh. For an executable assignment the student
-can supply their own main function.
-
-The C checker examines undefined symbols in student object files using
-`nm -u` with GCC builtins disabled. It exempts teacher translation units.
-This detects ordinary external references and does not prove that every
-possible indirect call or alternative implementation is absent. AddressSanitizer
-runs with leak detection enabled. A reported sanitizer error fails that case.
-Compilation, layout, forbidden function and coding rule failures stop the
-submission with zero.
-
-For an additional style checker, supply a script such as `overlay/style.py`
-and set `check: [python3, -I, style.py]` in the task or profile.
-It runs inside the container against the merged tree before compilation.
-It must finish in 10 seconds and return zero. The build budget is 30 seconds.
-
-## Tests
-
-Write an ordered YAML list in `tests.yml`. Quote text, especially numbers,
-empty strings and words such as YES. Double quotes interpret newline escapes.
+## Optional declarative cases
 
 ```yaml
 - name: Empty string
   args: [""]
   stdout: "0\n"
-- name: Spaces
-  args: ["a b c"]
-  stdout: "5\n"
-  seconds: 1
-  weight: 2
 - name: Diagnostic stream
   args: ["abcd", "diagnostic"]
   stdout: ""
   stderr: "4\n"
   exit: 2
+  seconds: 1
+  weight: 2
   private: true
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `name` | Required public label. Give a hint without exposing data. |
-| `stdin` | Exact text sent to the process. Defaults to empty. |
-| `args` | List of strings appended to the run command. Defaults to empty. |
-| `stdout` | Required expected text, including the final newline if any. |
-| `stderr` | Expected error output. Defaults to empty. |
-| `exit` | Expected exit status from 0 to 123. Defaults to zero. Higher codes are reserved for execution failures and signals. |
-| `seconds` | Wall-clock limit per case, 1–30 whole seconds. Defaults to the profile value. |
-| `weight` | Integer from 1 to 100. Defaults to 1. |
-| `private` | Suppress the first differing line. Defaults to false. |
+Quote stream text and arguments. Include exact line endings. Expected stdout
+is required for a static YAML case. Stdin and stderr default to empty and
+exit defaults to zero. Expected exit values range from 0 to 123. A private
+case hides the difference. Other mismatches show the first differing line.
+Weights are integers from 1 to 100. The score is the percentage of passed
+weight rounded down.
 
-Use 1–100 cases, up to 900 seconds of combined test limits. Each stream has
-a 32 KiB output limit. Tests run in order even after a failed case. Each
-gets a separate process and user in the same disposable submission container.
-Do not depend on shared state. The working tree belongs to the build user,
-so runtime files should use temporary storage. The score is the percentage
-of passed weight rounded down. Results omit raw diagnostics and input.
+For generated cases use `generate: function_name` instead of stdin and stdout.
+Pass the private Python module to `lab.cases(generated)`. Its generator yields
+pairs of input and expected lines without trailing newlines. Use None for a
+line without output. See [Fibonacci](c/fibo/tests).
 
-The bundled catalog also uses optional [built-in generators](../grading/generators.py).
-For example `- {name: Mixed operations, generate: stack}` generates stdin and
-stdout instead of defining them directly. Ordinary tests need no Python code.
-A submission stores its materialized inputs, expected results, overlay,
-commands and sources for reruns. Pin images by digest for reproducibility.
+Allow up to 100 execution calls and 900 seconds of combined test limits.
+Each test has 1–30 whole seconds and a 32 KiB limit per output stream.
+The controller allows 250 messages including helper calls and completion.
+Keep Python processing between calls under 20 seconds. The worker stores
+the scripts, seed, workspace files, image reference and recipe for reruns.
 
-## Other language profiles
+## Validate before delivery
 
-Add a key to `languages.yml`. Use argument lists for `run` and optional
-`build`. The built-in GCC compiler mode replaces the generic build step.
-
-```yaml
-Python:
-  image: python:3.13-slim
-  run: [python, -B, main.py]
-  seconds: 2
-  memory: 128
-```
-
-Use a trusted Linux image with `/bin/sleep`, `tar` and GNU `/usr/bin/timeout`.
-GCC mode also requires Python 3, gcc, nm and sanitizer runtimes. Dependencies
-must already be present. The container has no network and runs with one CPU,
-32–1024 MiB memory, a read-only root and limited temporary storage.
-An exercise can override `run` or a generic `build` for another entry point.
-
-## Validate and publish
-
-From the EvalOps root, use Python 3.13 and PyYAML. Validation needs neither
-Django nor Docker. To evaluate a solution, install Docker and pull the
-configured image first. Pass the directory containing the submitted files,
-not the parent repository. Keep solutions outside the catalog.
+From the EvalOps root, validation requires Python and PyYAML. A reference
+run also requires Docker and builds the selected image if missing.
 
 ```sh
-python -m grading courses
-python -m grading courses hello /path/to/solution/hello
-```
-
-The second command prints case verdicts and exits successfully only at 100%.
-To publish your own trusted catalog, set an absolute directory on the host.
-
-```sh
-export COURSES_DIR=/path/to/private/catalog
+python -m grading examples
+python -m grading examples length /path/to/solution/length
 scripts/publish --check
-scripts/publish
 ```
 
-The default is the bundled `courses/` folder. Use `scripts/start` for first
-deployment and when adding images. Keep the same environment setting on
-future starts. Publishing updates tasks atomically and leaves student
-repositories alone. New exercises are initially published. Publication
-and deadlines for existing exercises remain under Django admin control.
-Unpublish retired exercises explicitly. Removing their files alone leaves
-their records in the database.
+The first command validates structure and Python syntax. The second runs
+the actual suite and exits successfully only at 100%. Keep solutions outside
+the delivered course. The third validates the deployment catalog without
+building images or updating the database.

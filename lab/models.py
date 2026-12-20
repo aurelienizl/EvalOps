@@ -34,6 +34,18 @@ class Task(models.Model):
         return self.title
 
 
+class Document(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="documents")
+    path = models.CharField(max_length=240)
+    body = models.BinaryField()
+
+    class Meta:
+        ordering = ("path",)
+        constraints = [
+            models.UniqueConstraint(fields=("task", "path"), name="unique_document")
+        ]
+
+
 class Attempt(models.Model):
     workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT)
     task = models.ForeignKey(Task, on_delete=models.PROTECT)

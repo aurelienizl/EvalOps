@@ -9,3 +9,6 @@ rules:
   max_line_length: 100
   no_tabs: true
   no_trailing_whitespace: true
+image: gcc
+settings:
+  long_length: 4096

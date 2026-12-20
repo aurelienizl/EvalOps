@@ -4,3 +4,4 @@ workdir: brackets
 submissions: 10
 difficulty: 2
 files: [main.py]
+image: python

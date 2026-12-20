@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from grading.content import catalog, materialize, validate
+from grading.content import catalog, materialize, pack, validate
 from grading.grader import assess, compare
+from grading.images import build_images
 from grading.sandbox import Result
 
 CORRECT = """#include "include/length.h"
@@ -23,14 +24,12 @@ size_t my_length(const char *text)
 class Suite(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            shutil.copy("courses/languages.yml", root)
-            shutil.copytree("examples/length", root / "intro" / "length")
-            (root / "intro" / "course.yml").write_text(
-                "title: Programming\nlanguage: C\n"
-            )
-            cls.recipe = materialize(catalog(root)["length"]["recipe"])
+        images = {}
+        cls.recipe = materialize(
+            catalog(Path("examples"), images=images)["length"]["recipe"]
+        )
+        catalog(images=images)
+        build_images(images)
         cls.files = {"src/length.c": CORRECT, "include/length.h": "#error replace me\n"}
 
     def test_overlay(self):
@@ -38,7 +37,23 @@ class Suite(unittest.TestCase):
         score, rows = assess(self.recipe, self.files)
         self.assertEqual(score, 100, rows)
         self.assertEqual(self.files, original)
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 5)
+
+    def test_broken_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree("examples/functions", root / "functions")
+            exercise = root / "functions" / "length"
+            (exercise / "tests" / "main.py").write_text("def !")
+            with self.assertRaises(ValueError):
+                catalog(root)
+            (exercise / "tests" / "main.py").unlink()
+            with self.assertRaisesRegex(ValueError, "missing tests/main.py"):
+                catalog(root)
+            (exercise / "tests" / "main.py").write_text("pass")
+            (exercise / "documents" / "link").symlink_to("../tests/main.py")
+            with self.assertRaisesRegex(ValueError, "links"):
+                catalog(root)
 
     def test_manifest(self):
         for files in ({"src/length.c": CORRECT}, {**self.files, "a.out": "junk"}):
@@ -70,12 +85,47 @@ class Suite(unittest.TestCase):
         recipe = {
             **self.recipe,
             "check": ["python3", "-I", "style.py"],
-            "overlay": {**self.recipe["overlay"], "style.py": "raise SystemExit(1)"},
+            "workspace": {
+                **self.recipe["workspace"],
+                **pack({"style.py": b"raise SystemExit(1)"}),
+            },
         }
         validate(recipe)
         score, rows = assess(recipe, self.files)
         self.assertEqual(score, 0)
         self.assertEqual(rows[0]["label"], "Coding rules")
+
+    def test_custom_script(self):
+        recipe = materialize(catalog()["rotate"]["recipe"])
+        recipe.pop("files")
+        recipe["settings"] = {"expected": 42}
+        recipe["suite"] = pack(
+            {
+                "tests/main.py": b"""import evalops as lab
+from helper import value
+from shared_check import passed
+lab.architecture(["main.py"])
+result = lab.run(stdin=str(value))
+lab.check("Computed result", passed(result, lab.settings["expected"]))
+lab.test("Private suite inaccessible", stdin="probe", stdout="blocked\\n")
+""",
+                "tests/helper.py": b"value = 21",
+                "shared/shared_check.py": b"def passed(result,n): return result.code==0 and int(result.stdout)==n",
+            }
+        )
+        recipe["cases"] = []
+        code = """data=input()
+if data=='probe':
+    try:
+        open('/suite/tests/main.py')
+    except PermissionError:
+        print('blocked')
+else:
+    print(2*int(data))
+"""
+        score, rows = assess(recipe, {"main.py": code})
+        self.assertEqual(score, 100, rows)
+        self.assertEqual(len(rows), 2)
 
     def test_memory(self):
         for code in [

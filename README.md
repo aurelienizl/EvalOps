@@ -22,7 +22,7 @@ with random passwords. Sign in with each to see both experiences.
 - `scripts/ctl` wraps Docker Compose and creates a private `.native/config`
   on first use. Configuration, credentials, repositories and database volumes
   are separate from earlier versions. A new installation starts empty.
-- `scripts/start` builds the services, runs migrations, pulls missing toolchains,
+- `scripts/start` builds the services, runs migrations, builds referenced course images,
   imports assignments, starts two workers and checks
   for missed submissions. It prints the SSH host key fingerprint.
 - Use `scripts/ctl ps`, `scripts/ctl logs -f web git worker` and
@@ -79,6 +79,17 @@ Continue with the next unused tag number. All students see
 the same published catalog. To suspend a student, deactivate their user in
 `/admin/auth/user/`. The Git gateway checks active status on authentication
 and each Git command. Already running transfers can finish.
+
+## Install a course
+
+For a reviewed teacher archive containing one course directory, run the
+following from the repository root. The full startup command discovers
+courses and builds their images. A plain container restart skips this step.
+
+```sh
+tar -xzf functions.tar.gz -C courses
+scripts/start
+```
 
 [Authoring exercises and multi-file projects](courses/README.md) explains
 how to publish a course from a separate directory, test reference solutions
@@ -138,7 +149,9 @@ access to the Docker socket is equivalent to host administration. Each submissio
 runs in one disposable container as non-root users without a network, credentials, capabilities or host
 mounts, with a read-only root filesystem, bounded temporary storage, a time
 limit and CPU, memory, process and output limits. Each case has a distinct runtime UID and shares the submission container,
-including its temporary space and process namespace. Containers share the host
+including its temporary space and process namespace. The Python test controller runs
+as a separate user with a private directory. Only teacher-provided workspace files
+are merged with student files. Containers share the host
 kernel. Use an isolated grading host or stronger sandbox before accepting
 hostile code. Give remote workers authenticated private database access.
 Keep toolchain images and teaching profiles under trusted control.
@@ -161,7 +174,7 @@ scripts/ctl run --rm --no-deps -T -e LAB_BURST=yes worker python manage.py test 
 ```
 
 The smoke test creates a separate random Compose project on loopback ports
-18089 and 13222. It uses real keys, two students, Git pushes, PostgreSQL and
+18089 and 13222. It installs the sample course from a tarball and uses real keys, two students, Git pushes, PostgreSQL and
 Docker, then removes only its own volumes. The optional burst test runs 30
 two-case C submissions through two worker threads in a test database. It
 measures the grading stage alone. Run these on an idle development host.

@@ -12,16 +12,14 @@
 <header class="app-header">
 <a href="/{% if course %}?course={{ course|urlencode }}{% endif %}" class="brand-link"><span class="brand-icon">&gt;_</span><span class="brand-title">EVALOPS</span><span class="brand-badge">RUNTIME</span></a>
 {% if user.is_authenticated %}
-<nav id="app-nav">
 {% if courses %}
-<form class="course-menu" method="get" action="/">
-<label for="course">Course</label>
-<select id="course" name="course">
-{% for language in courses %}<option value="{{ language }}"{% if language == course %} selected{% endif %}>{{ language }}</option>{% endfor %}
-</select>
-<noscript><button class="btn">View</button></noscript>
-</form>
+<nav class="course-menu" aria-label="Courses">
+{% for language in courses %}
+<a class="nav-link" href="/?course={{ language|urlencode }}"{% if language == course %} aria-current="true"{% endif %}>{{ language }}</a>
+{% endfor %}
+</nav>
 {% endif %}
+<nav id="app-nav" aria-label="Account">
 {% if user.is_staff %}<a class="nav-link" href="/admin/lab/task/">Admin</a>{% else %}<a class="nav-link" href="/workspace/" {% if ws and not task %}aria-current="page"{% endif %}>Profile</a>{% endif %}
 <div class="user-badge"><span class="status-dot"></span>
 {% if user.is_superuser %}<span class="tag">Admin</span>{% endif %}

@@ -69,7 +69,14 @@ class Classroom(TestCase):
         for user in (self.alice, self.teacher):
             self.client.force_login(user)
             page = self.client.get("/?course=Python")
-            self.assertEqual(page.context["courses"], ["C", "Python"])
+            self.assertContains(
+                page, '<a class="nav-link" href="/?course=C">C</a>', html=True
+            )
+            self.assertContains(
+                page,
+                '<a class="nav-link" href="/?course=Python" aria-current="true">Python</a>',
+                html=True,
+            )
             self.assertEqual(
                 [t.pk for t in page.context["tasks"]],
                 ["rotate", "words", "brackets", "intervals"],

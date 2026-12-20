@@ -31,12 +31,17 @@ code, pre, .mono { font-family: var(--mono); }
 .app-header {
   position: sticky; top: 0; z-index: 10; background: var(--bg);
   min-height: 52px; padding: .55rem 1.5rem; border-bottom: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  display: grid; align-items: center; gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) fit-content(36%) minmax(0, 1fr);
 }
 .brand-link, #app-nav, .user-badge, .button-row, .exercise-tags, .identity-strip {
   display: flex; align-items: center; flex-wrap: wrap; gap: .65rem;
 }
-.brand-link { text-decoration: none; }
+.brand-link { text-decoration: none; justify-self: start; }
+#app-nav { grid-column: 3; justify-content: flex-end; }
+.course-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; }
+.course-menu .nav-link { padding: .6rem 1rem; font-size: .88rem; overflow-wrap: anywhere; }
+.course-menu [aria-current] { box-shadow: inset 0 -2px var(--success); }
 .brand-icon { padding: .1rem .4rem; border: 1px solid var(--line); background: #101014; font-family: var(--mono); }
 .brand-title { font: bold .95rem var(--mono); letter-spacing: .07em; color: white; }
 .brand-badge, .tag {
@@ -148,9 +153,9 @@ pre.diff { white-space: pre-wrap; overflow-wrap: anywhere; }
   .brand-badge { display: none; }
 }
 @media (max-width: 720px) {
-  .app-header { flex-wrap: wrap; padding: .7rem 1rem; }
-  #app-nav { width: 100%; justify-content: space-between; gap: .3rem; }
-  .user-badge { margin-left: auto; }
+  .app-header { grid-template-columns: auto 1fr; gap: .5rem; padding: .7rem 1rem 0; }
+  .course-menu { grid-column: 1 / -1; grid-row: 2; }
+  #app-nav { grid-column: 2; grid-row: 1; gap: .3rem; }
   #user-email { max-width: 150px; }
   .main-content { padding: 1.5rem 1rem 2rem; }
   .courses-grid, .profile-cards, .exercise-sidebar { grid-template-columns: minmax(0, 1fr); }
@@ -208,15 +213,14 @@ pre.diff { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media(max-width:1024px) {#submissions {grid-column:1/-1}}
 @media(max-width:720px) {
   .app-header {position:static}
-  .user-badge {max-width:54%}
+  .user-badge {max-width:100%}
   .table-responsive {padding:.6rem}
   .exercise-header .button-row {width:100%}
   .exercise-header select {max-width:70%}
   .modal-body,.modal-body .card {padding:.85rem}
 }
-.course-menu,.tag-pattern {display:flex;align-items:center;gap:.7rem;font:.8rem var(--mono)}
-.course-menu select {width:auto;max-width:12rem;padding:.45rem .7rem;cursor:pointer;background:var(--surface)}
-.course-menu label {font:inherit;color:var(--muted)}
-.tag-pattern {justify-content:space-between;margin-bottom:1.2rem;flex-wrap:wrap}
+@media(max-width:420px) {
+  .brand-title {position:absolute;width:1px;height:1px;overflow:hidden}
+}
+.tag-pattern {display:flex;align-items:center;gap:.7rem;font:.8rem var(--mono);justify-content:space-between;margin-bottom:1.2rem;flex-wrap:wrap}
 .tag-pattern code {font-size:.92rem;color:var(--success);overflow-wrap:anywhere}
-@media(max-width:480px) {.course-menu label {position:absolute;width:1px;height:1px;overflow:hidden}.course-menu select {max-width:7rem}}

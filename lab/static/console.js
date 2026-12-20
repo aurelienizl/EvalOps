@@ -24,6 +24,3 @@ document.addEventListener('click', async event => {
   }
   setTimeout(() => {button.textContent = label}, 1600);
 });
-document.querySelector('#course')?.addEventListener('change', event => {
-  event.target.form.requestSubmit();
-});

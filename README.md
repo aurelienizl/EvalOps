@@ -69,7 +69,7 @@ distribution. Existing passwords survive repeated imports. Students change
 their password by selecting their username in the navigation.
 
 The dashboard shows the best completed percentage by student and exercise,
-with CSV export. The course selector filters scores, recent submissions and the export. Select a score to review a student's submissions and code.
+with CSV export. Choosing a course in the top bar filters scores, recent submissions and the export. Select a score to review a student's submissions and code.
 Reruns use the original snapshot and recipe and consume no new attempt.
 **Admin** controls publication and deadlines (UTC). Set each exercise's
 `submissions` limit in task.yml. On the dashboard select a student's score,

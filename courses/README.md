@@ -249,13 +249,30 @@ cases("Zero rolls", "Wraparound", "Whole bytes", "All byte pairs")
 - The course uses Clang 14. Keep each downloadable `.clang-format`
   identical to [the shared configuration](c/shared/clang-format).
   Clang's syntax tree supplements clang-tidy for checks such as the
-  60-line body and 10-definition limits. Review readability and algorithm
+  60-line body and 10-exported-function limits. Review readability and algorithm
   choices manually.
 
 Keep reference solutions outside the course archive and any public repository.
 For the bundled course, run `python -m grading courses bit_rotation tests/reference/bit_rotation`
 to try one submission. Run `python -m unittest discover -s tests -v` to test
 all reference solutions and deliberately broken variants.
+
+## C style policy
+
+See [standalone C checks and configuration](c/STYLE.md) for the Docker
+command, how to set course limits and which rules are advisory. Run this
+example from the repository root.
+
+```sh
+courses/c/check-style tests/reference/my_atoi my_atoi.c my_atoi.h
+```
+
+The course sends at most ten errors and ten suggestions via
+`lab.feedback(errors=..., warnings=...)`. The helper carries messages only.
+Use `lab.gate` to reject a submission. Suggestions never change the number
+or weight of tests. Both the web report and local grading CLI show messages.
+Rebuild the application and course images together before publishing this
+version. Saved attempts retain their original suite and image.
 
 ## Shell entrypoint
 

@@ -339,6 +339,8 @@ class Classroom(TestCase):
         checks = [
             dict(
                 label="Formatting",
+                warnings=["rol.c:2 [naming] Choose a clearer name."],
+                errors=["rol.c:3 [format] <script>bad()</script>"],
                 weight=1,
                 passed=False,
                 verdict="Different stdout",
@@ -349,6 +351,10 @@ class Classroom(TestCase):
         self.client.force_login(self.alice)
         page = self.client.get(f"/attempts/{item.pk}/")
         self.assertContains(page, r"<mark>\n</mark>")
+        self.assertContains(page, "Suggestions · no score penalty")
+        self.assertContains(page, "rol.c:2 [naming]")
+        self.assertContains(page, "rol.c:3 [format] &lt;script&gt;")
+        self.assertNotContains(page, "<script>bad()</script>")
         for hidden in ["secret", "private line", "sensitive"]:
             self.assertNotContains(page, hidden)
         self.assertTrue(item.recipe["seed"])

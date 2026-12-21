@@ -1,0 +1,17 @@
+#!/bin/sh
+# Check a local exercise tree using the same tool versions as the grader.
+set -eu
+if [ "$#" -lt 2 ]; then
+    echo "Usage: $0 DIRECTORY FILE.c [FILE.h ...]" >&2
+    exit 2
+fi
+course=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+source_dir=$(CDPATH= cd -- "$1" && pwd)
+shift
+image=$(docker build -q "$course/images/checked")
+exec docker run --rm --network none --read-only --cap-drop ALL \
+    --security-opt no-new-privileges --pids-limit 64 --memory 512m \
+    --tmpfs /tmp:noexec,nosuid,nodev,size=16m \
+    --user "$(id -u):$(id -g)" -v "$course/shared:/style:ro" \
+    -v "$source_dir:/work:ro" -w /work "$image" \
+    timeout 30 python3 -I /style/style.py "$@"

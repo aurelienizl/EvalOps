@@ -24,6 +24,11 @@ def _request(op, **payload):
     return json.loads(_replies.readline())
 
 
+def feedback(*, errors=(), warnings=()):
+    """Attach unscored diagnostic messages to this submission."""
+    _request("feedback", errors=errors, warnings=warnings)
+
+
 def gate(name, passed, reason="Check failed"):
     if not passed:
         _request("fail", name=name, reason=reason)

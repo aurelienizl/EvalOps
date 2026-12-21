@@ -48,7 +48,7 @@ of the 60s, of the 70s and then have a sound of the future.
 
 ## Evaluation conventions
 
-Use the downloadable .clang-format with Clang 14. Limit each source file to 10 function definitions and each function to four parameters and 60 body lines excluding blank lines, comments and outer braces. Use include guards containing the uppercase header filename with punctuation replaced by underscores. Avoid explicit casts, builtins, goto, assembly and multiple declarations per statement. The grader uses AddressSanitizer and UndefinedBehaviorSanitizer.
+Use the downloadable .clang-format with Clang 14. Limit each source file to 10 exported function definitions (static helpers are excluded) and one exported variable. Limit each function to four parameters and 60 body lines excluding blank lines, comments and outer braces. Use include guards containing the uppercase header filename with punctuation replaced by underscores. Avoid explicit casts, builtins, goto, assembly and multiple declarations per statement except in a for initializer. Use typedef only for function pointers. Parenthesize sizeof operands and use continue for empty loops. Suggestions carry no score penalty. The grader uses AddressSanitizer and UndefinedBehaviorSanitizer.
 
 You may include the standard declaration headers for explicitly authorized functions. Other library calls remain restricted.
 

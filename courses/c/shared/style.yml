@@ -1,0 +1,11 @@
+# Limits per student source file. Function lengths count lines with C tokens.
+max_body_lines: 60
+recommended_body_lines: 25
+max_exported_functions: 10
+max_exported_variables: 1
+max_parameters: 4
+# Diagnostic IDs in this list are advisory. Other enabled checks block grading.
+warnings:
+  - body-length-advice
+  - bugprone-macro-parentheses
+  - readability-identifier-naming

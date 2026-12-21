@@ -1,0 +1,12 @@
+Checks: >
+  -*,
+  readability-isolate-declaration,
+  readability-function-size,
+  bugprone-suspicious-semicolon,
+  bugprone-macro-parentheses,
+  readability-identifier-naming
+CheckOptions:
+  - {key: readability-identifier-naming.FunctionCase, value: lower_case}
+  - {key: readability-identifier-naming.VariableCase, value: lower_case}
+  - {key: readability-identifier-naming.ParameterCase, value: lower_case}
+  - {key: readability-identifier-naming.MacroDefinitionCase, value: UPPER_CASE}

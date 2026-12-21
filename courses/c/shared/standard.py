@@ -39,7 +39,11 @@ def prepare(
         functions=functions,
         headers=headers,
         prototypes=prototypes,
-        format=(HERE / "clang-format").read_text(),
+        checker=(HERE / "style.py").read_text(),
+        style={
+            name: (HERE / name).read_text()
+            for name in ("style.yml", "clang-tidy.yml", "clang-format")
+        },
         driver=Path("driver.c").read_text() if Path("driver.c").exists() else "",
         injected=list(lab.injected),
     )
@@ -50,6 +54,10 @@ def prepare(
         stdin=json.dumps(options),
         required=False,
     )
+    if not result.failure and result.stdout:
+        messages = json.loads(result.stdout)
+        if messages["errors"] or messages["warnings"]:
+            lab.feedback(**messages)
     if result.failure or result.code:
         if result.code not in STAGES and not result.failure:
             raise RuntimeError("C toolchain failed: " + result.stderr[-500:])

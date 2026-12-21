@@ -129,6 +129,84 @@ class CatalogTests(unittest.TestCase):
                 files = sources(local(ROOT / slug))
                 self.assertEqual(self.grade(slug, files | change)[1][0]["label"], label)
 
+    def test_style_false_positives(self):
+        rol = (ROOT / "bit_rotation/rol.c").read_text()
+        helpers = "".join(
+            f"static int f{i}(void)\n{{\n    return {i};\n}}\n" for i in range(10)
+        )
+        calls = "".join(f"    f{i}();\n" for i in range(10))
+        code = helpers + rol.replace("    return", calls + "    return")
+        for extra in (
+            'const char *label = "goto asm // /* NOLINT";\n' + rol,
+            "typedef int (*callback)(int);\n" + rol,
+            "#include <stddef.h>\nvoid *g_pointer = NULL;\n" + rol,
+            rol.replace(
+                "    return",
+                "    for (int i = 0, j = 0; i < j; i++, j++)\n        continue;\n    return",
+            ),
+            code,
+            rol.replace(
+                "    return", "    /* A line of documentation */\n" * 65 + "    return"
+            ),
+        ):
+            with self.subTest(source=extra[:90]):
+                score, rows = self.grade("bit_rotation", {"rol.c": extra})
+                self.assertEqual(score, 100, rows)
+
+    def test_actionable_style_errors(self):
+        rol = (ROOT / "bit_rotation/rol.c").read_text()
+        for rule, source in (
+            ("cast", rol.replace("return (", "return (int)(")),
+            ("control", rol.replace("    return", "    goto done;\ndone:\n    return")),
+            ("typedef", "typedef int number;\n" + rol),
+            ("sizeof", rol.replace("roll % 8", "roll % sizeof value")),
+            ("extension", "int g_value __attribute__((unused));\n" + rol),
+            ("exports", "int a;\nint b;\n" + rol),
+            (
+                "empty-loop",
+                rol.replace(
+                    "    return", "    while (value > 0)\n        ;\n    return"
+                ),
+            ),
+            (
+                "readability-isolate-declaration",
+                rol.replace("unsigned n = roll % 8;", "unsigned m = 8, n = roll % m;"),
+            ),
+            (
+                "readability-function-size",
+                "int five(int a, int b, int c, int d, int e)\n{\n    return a + b + c + d + e;\n}\n"
+                + rol,
+            ),
+            ("suppression", "// NOLINTNEXTLINE\n" + rol),
+            (
+                "body-length",
+                rol.replace("    return", "    n++;\n" * 59 + "    return"),
+            ),
+        ):
+            with self.subTest(rule=rule):
+                score, rows = self.grade("bit_rotation", {"rol.c": source})
+                self.assertEqual(score, 0, rows)
+                errors = rows[0].get("errors", [])
+                self.assertTrue(
+                    any(f"[{rule}]" in m and m.startswith("rol.c:") for m in errors),
+                    rows,
+                )
+
+    def test_suggestions_do_not_change_score(self):
+        rol = (ROOT / "bit_rotation/rol.c").read_text()
+        # 60 code lines including the declaration and return, plus comments.
+        source = rol.replace(
+            "    return",
+            "    /* Do not count this. */\n" + "    n += 0;\n" * 58 + "    return",
+        )
+        source = source.replace("value", "inputValue")
+        score, rows = self.grade("bit_rotation", {"rol.c": source})
+        self.assertEqual(score, 100, rows)
+        self.assertEqual(len(rows), 4)
+        warnings = "\n".join(rows[0]["warnings"])
+        self.assertIn("[body-length-advice]", warnings)
+        self.assertIn("[readability-identifier-naming]", warnings)
+
     def test_wrong_answers(self):
         # Each substitution must pass the build and style gates and then
         # fail at least one named behavior check, independently of sanitizers.

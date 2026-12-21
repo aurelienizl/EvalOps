@@ -11,11 +11,23 @@ class Rejected(Exception):
 
 def assess(recipe, files):
     report = []
+    feedback = {}
     commands = budget = 0
 
     def handle(message):
         nonlocal commands, budget
         op = message["op"]
+        if op == "feedback":
+            for key in ("errors", "warnings"):
+                lines = message[key]
+                require(
+                    isinstance(lines, list)
+                    and len(lines) <= 10
+                    and all(isinstance(s, str) and len(s) <= 600 for s in lines),
+                    "invalid feedback",
+                )
+                feedback[key] = lines
+            return
         if op in ("check", "fail"):
             label = message["name"]
             require(
@@ -61,7 +73,7 @@ def assess(recipe, files):
             status = drive(name, recipe, files, handle)
         except Rejected as exc:
             label, reason = exc.args
-            return 0, [dict(label=label, passed=False, verdict=reason)]
+            return 0, [dict(label=label, passed=False, verdict=reason, **feedback)]
     if recipe.get("entrypoint", "").endswith(".sh") and (status or not report):
         report = [
             dict(
@@ -72,6 +84,7 @@ def assess(recipe, files):
             )
         ]
     require(report, "entrypoint did not report any tests")
+    report[0].update(feedback)
     total = sum(r["weight"] for r in report)
     earned = sum(r["weight"] for r in report if r["passed"])
     return 100 * earned // total, report
@@ -80,6 +93,9 @@ def assess(recipe, files):
 def check_solution(task, folder):
     score, checks = assess(materialize(task["recipe"]), sources(local(folder)))
     for row in checks:
+        for key in ("errors", "warnings"):
+            for message in row.get(key, []):
+                print(key, message)
         print(row["label"], row["verdict"])
     print(f"Score {score}%")
     return score

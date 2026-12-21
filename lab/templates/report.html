@@ -11,6 +11,14 @@
 <section class="card">
 <div class="heading"><h2>Evaluation #{{ run.pk }}</h2><strong>{% if run.score != None %}{{ run.score }}%{% else %}{{ run.status|capfirst }}{% endif %}</strong></div>
 {% if run.status == 'failed' %}<p>The grader could not finish. Ask your teacher for a rerun.</p>{% endif %}
+{% if run.checks.0.errors %}
+<h3>Errors</h3>
+<ul>{% for message in run.checks.0.errors %}<li><code>{{ message }}</code></li>{% endfor %}</ul>
+{% endif %}
+{% if run.checks.0.warnings %}
+<h3>Suggestions · no score penalty</h3>
+<ul>{% for message in run.checks.0.warnings %}<li><code>{{ message }}</code></li>{% endfor %}</ul>
+{% endif %}
 {% for check in run.checks %}
 <div class="test-result {% if check.passed %}passed{% endif %}">
 <div class="heading"><strong>{{ check.label }}</strong>

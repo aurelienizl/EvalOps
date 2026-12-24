@@ -1,0 +1,7 @@
+title: Christmas Tree
+position: 1
+workdir: christmas_tree
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

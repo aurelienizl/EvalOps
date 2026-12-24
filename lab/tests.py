@@ -99,7 +99,7 @@ class Classroom(TestCase):
         self.assertContains(csv, "Student,my_atoi")
         self.assertNotContains(csv, "bit_rotation")
         Task.objects.filter(course="Other").update(published=False)
-        self.assertEqual(self.client.get("/").context["courses"], ["C"])
+        self.assertEqual(self.client.get("/").context["courses"], ["C", "Christmas"])
         self.assertEqual(self.client.get("/?course=Other").context["course"], "C")
 
     def test_course_is_independent_of_language(self):

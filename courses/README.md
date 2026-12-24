@@ -333,3 +333,11 @@ The first command validates structure and Python syntax. The second runs
 the actual suite and exits successfully only at 100%. Keep solutions outside
 the delivered course. The third validates the deployment catalog without
 building images or updating the database.
+
+## Sharing a grading toolchain
+
+A course can set `toolchain: c` in `course.yml` to use the sibling `c`
+directory's `shared/` and `images/` in place of its own. Install both
+directories together. The course keeps its own defaults, documents, tests
+and exercises. The catalog resolves the named directory directly without
+following a chain of toolchains.

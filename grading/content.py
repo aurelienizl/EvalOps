@@ -235,7 +235,9 @@ def catalog(root=Path("courses"), *, images=None, documents=None):
             and re.fullmatch(r"[A-Za-z0-9_-]+", directory.name),
             f"invalid course directory {directory}",
         )
-        course = mapping(load(directory / "course.yml"), "title language defaults")
+        course = mapping(
+            load(directory / "course.yml"), "title language defaults toolchain"
+        )
         title = course["title"]
         require(
             isinstance(title, str)
@@ -244,10 +246,23 @@ def catalog(root=Path("courses"), *, images=None, documents=None):
             f"invalid or duplicate course {title}",
         )
         titles.add(title)
-        require(not (directory / "images").is_symlink(), "invalid images folder")
-        shared = {"shared/" + p: b for p, b in assets(directory / "shared").items()}
+        # Share the installed compiler image and checks without copying a course.
+        base = directory
+        if "toolchain" in course:
+            name = course["toolchain"]
+            require(
+                isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_-]+", name),
+                "invalid toolchain directory",
+            )
+            base = root / name
+            require(
+                not base.is_symlink() and (base / "course.yml").is_file(),
+                f"missing toolchain course {name}",
+            )
+        require(not (base / "images").is_symlink(), "invalid images folder")
+        shared = {"shared/" + p: b for p, b in assets(base / "shared").items()}
 
-        def resolve(name, base=directory):
+        def resolve(name, base=base):
             require(re.fullmatch(r"[a-z][a-z0-9_-]*", name), "invalid image name")
             context = base / "images" / name
             if context not in images:

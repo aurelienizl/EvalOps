@@ -1,0 +1,7 @@
+title: Eight-Point Snowflake
+position: 3
+workdir: snowflake
+submissions: 10
+difficulty: 2
+entrypoint: main.py
+image: checked

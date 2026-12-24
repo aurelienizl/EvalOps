@@ -1,0 +1,6 @@
+title: Christmas
+toolchain: c
+language: C
+defaults:
+  seconds: 3
+  memory: 512

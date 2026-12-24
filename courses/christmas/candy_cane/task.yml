@@ -1,0 +1,7 @@
+title: Christmas Candy Cane
+position: 2
+workdir: candy_cane
+submissions: 10
+difficulty: 1
+entrypoint: main.py
+image: checked

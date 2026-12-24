@@ -39,6 +39,34 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("Memory error or leak", [r["verdict"] for r in failed], failed)
         return len(rows)
 
+    def test_christmas(self):
+        names = ["christmas_tree", "candy_cane", "snowflake", "crystal_snowflake"]
+        tasks = [t for t in self.tasks.values() if t["course"] == "Christmas"]
+        self.assertEqual(
+            [t["workdir"] for t in sorted(tasks, key=lambda t: t["position"])],
+            names,
+        )
+        standard = self.tasks["bit_rotation"]["recipe"]
+        for name in names:
+            with self.subTest(exercise=name):
+                recipe = self.tasks[name]["recipe"]
+                self.assertEqual(recipe["image"], standard["image"])
+                for path, data in standard["suite"].items():
+                    if path.startswith("shared/"):
+                        self.assertEqual(recipe["suite"][path], data)
+                files = sources(local(Path("tests/christmas") / name))
+                score, rows = self.grade(name, files)
+                self.assertEqual(score, 100, rows)
+                self.assertEqual(len(rows), 9 if "snowflake" in name else 1)
+                # One extra space on stdout must invalidate every picture.
+                path = name + ".c"
+                files[path] = files[path].replace(
+                    "    return 0;", '    printf(" ");\n    return 0;'
+                )
+                score, rows = self.grade(name, files)
+                self.assertEqual(score, 0)
+                self.assertEqual({r["verdict"] for r in rows}, {"Different stdout"})
+
     def test_examples(self):
         names = sorted(p.name for p in ROOT.iterdir() if p.is_dir())
         self.assertEqual(

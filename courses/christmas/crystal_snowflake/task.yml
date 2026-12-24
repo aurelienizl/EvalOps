@@ -1,0 +1,7 @@
+title: Crystal Snowflake
+position: 4
+workdir: crystal_snowflake
+submissions: 10
+difficulty: 3
+entrypoint: main.py
+image: checked
